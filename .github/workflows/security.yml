@@ -31,10 +31,8 @@ jobs:
       matrix:
         include:
           - glpi: "11.0"
-            glpi_ref: "11.0/bugfixes"
             php: "8.2"
           - glpi: "12.0"
-            glpi_ref: "12.0/bugfixes"
             php: "8.3"
 
     steps:
@@ -46,14 +44,42 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # GLPI core comes from fixed trusted refs, never a PR-controlled ref.
-      - name: Checkout GLPI ${{ matrix.glpi }}
+      # Pin GLPI to reviewed, immutable upstream commits. Do not use a
+      # matrix value, workflow input, or PR-controlled value as a checkout ref.
+      - name: Checkout trusted GLPI 11.0 snapshot
+        if: matrix.glpi == '11.0'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: glpi-project/glpi
-          ref: ${{ matrix.glpi_ref }}
+          ref: 5bda16042f138ea30eba813a4d6b07a2b917197b
           path: glpi
           persist-credentials: false
+
+      - name: Checkout trusted GLPI 12.0 snapshot
+        if: matrix.glpi == '12.0'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: glpi-project/glpi
+          ref: d8865c45048e47ea4a9f042aeb90ecfc1eb880f3
+          path: glpi
+          persist-credentials: false
+
+      - name: Verify pinned GLPI source revision
+        env:
+          GLPI_MATRIX_VERSION: ${{ matrix.glpi }}
+        run: |
+          case "$GLPI_MATRIX_VERSION" in
+            "11.0") expected="5bda16042f138ea30eba813a4d6b07a2b917197b" ;;
+            "12.0") expected="d8865c45048e47ea4a9f042aeb90ecfc1eb880f3" ;;
+            *) echo "Unsupported GLPI matrix version: $GLPI_MATRIX_VERSION" >&2; exit 1 ;;
+          esac
+
+          actual="$(git -C glpi rev-parse HEAD)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "GLPI checkout mismatch: expected $expected, got $actual" >&2
+            exit 1
+          fi
+          echo "Verified GLPI $GLPI_MATRIX_VERSION at $actual."
 
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
