@@ -144,7 +144,7 @@ jobs:
           unzip -Z1 "$final_archive" > "$listing"
           grep -qx 'responsivas/setup.php' "$listing"
           grep -qx 'responsivas/plugin.xml' "$listing"
-          if grep -Eq '\\.zip
+          if grep -Eq '\\.zip$' "$listing"; then
             echo "Nested ZIP detected in final installation archive." >&2
             exit 1
           fi
