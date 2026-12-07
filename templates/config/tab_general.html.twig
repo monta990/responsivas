@@ -164,7 +164,7 @@
             <div class="input-group" style="max-width:200px;">
                 <span class="input-group-text"><i class="ti ti-coin" aria-hidden="true"></i></span>
                 <input type="text" id="currency" name="currency" class="form-control" maxlength="10"
-                       placeholder="$" value="{{ config.currency ?? '$' }}">
+                       placeholder="$, USD, MXN, €" value="{{ config.currency ?? '' }}">
             </div>
             <div class="form-text">{{ trans('Symbol or code that appears before the price in phone loan agreements (e.g.: $, USD, MXN, €).') }}</div>
         </div>

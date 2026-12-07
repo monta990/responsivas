@@ -27,8 +27,8 @@ Validate every translation catalog:
 Build and inspect the actual installation archive:
 
     bash scripts/package.sh dist
-    unzip -t dist/responsivas-1.6.6.zip
-    unzip -Z1 dist/responsivas-1.6.6.zip
+    unzip -t dist/responsivas-1.6.8.zip
+    unzip -Z1 dist/responsivas-1.6.8.zip
 
 ## Covered Responsivas behavior
 

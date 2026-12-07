@@ -697,11 +697,11 @@ msgstr "Unten links"
 msgid "Bottom right"
 msgstr "Unten rechts"
 
-msgid "Example: SIS-RESP-001"
-msgstr "Beispiel: SIS-RESP-001"
+msgid "Example: Document code"
+msgstr "Beispiel: Dokumentcode"
 
-msgid "Example: Rev 1.4 08/01/2026"
-msgstr "Beispiel: Rev 1.4 08/01/2026"
+msgid "Example: Version / date"
+msgstr "Beispiel: Version / Datum"
 
 msgid "Document footer"
 msgstr "Dokumentfußzeile"

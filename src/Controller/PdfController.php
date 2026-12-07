@@ -6,6 +6,7 @@ namespace GlpiPlugin\Responsivas\Controller;
 use Glpi\Controller\AbstractController;
 use GlpiPlugin\Responsivas\Exception\MissingEntityLocationException;
 use GlpiPlugin\Responsivas\Paths;
+use GlpiPlugin\Responsivas\Service\PdfTempFileManager;
 use GlpiPlugin\Responsivas\Pdf\PdfBuilder;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -142,6 +143,7 @@ final class PdfController extends AbstractController
         }
 
         self::cleanupPdfTokens();
+        PdfTempFileManager::cleanupStaleFiles();
 
         $filename = $result['filename'];
         $tempFile = tempnam(sys_get_temp_dir(), 'responsivas_');

@@ -1458,7 +1458,7 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
          if (!empty($pc_infocoms)) {
             $pc_infocom = reset($pc_infocoms);
             if (isset($pc_infocom['value']) && is_numeric($pc_infocom['value']) && (float)$pc_infocom['value'] > 0) {
-               $currency = !empty($config['currency']) ? $config['currency'] : '$';
+               $currency = !empty($config['currency']) ? $config['currency'] : '';
                $pc_precio_compra = $currency . number_format((float)$pc_infocom['value'], 2, '.', ',');
             }
          }
@@ -1770,7 +1770,7 @@ $i++;
          }
       }
 
-      $currency    = !empty($config['currency']) ? $config['currency'] : '$';
+      $currency    = !empty($config['currency']) ? $config['currency'] : '';
       $dt          = new \DateTime('now', new \DateTimeZone($config['timezone']));
       $hora_texto  = $dt->format('H') . ':00';
       $fecha_texto = Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone']);
@@ -1883,13 +1883,13 @@ $i++;
                $partes_cu = [];
                if ($fecha_compra !== 'N/A') $partes_cu[] = 'contados a partir del ' . Utils::escape($fecha_compra);
                $partes_cu[]             = 'con base en la factura ' . Utils::escape($factura) . ' emitida por ' . Utils::escape($proveedor);
-               $clausula_vida_util_text = 'Se establece como <strong>vida útil</strong> un periodo de 24 meses ' . implode(', ', $partes_cu) . '.';
+               $clausula_vida_util_text = 'Registro de compra: ' . implode(', ', $partes_cu) . '. La vida útil se determinará conforme a la política interna aplicable.';
             }
          } else {
             $vu_tpl = trim($config['pho_vida_util_sin'] ?? '');
             $clausula_vida_util_text = $vu_tpl !== ''
                ? Utils::applyTemplate($vu_tpl, $vu_vars)
-               : 'Se establece como <strong>vida útil</strong> un periodo de 24 meses desde la fecha de asignación.';
+               : 'La vida útil estimada se determinará conforme a los registros del activo y a la política interna aplicable.';
          }
 
          $pho_vars = [
@@ -2474,6 +2474,7 @@ HTML;
 
       // ── Computadora ─────────────────────────────────────────────────
       if ($type === 'pc') {
+         $currency = !empty($config['currency']) ? $config['currency'] : '';
          $pdf = self::makePdf('pc',
             __('Preview - Computer Responsibility - ', 'responsivas') . $full_name,
             'Vista previa responsiva de computadora',
@@ -2494,20 +2495,20 @@ HTML;
             '{estado}' => $demo_state,
             '{fecha}' => Utils::escape(Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone'])),
             '{lugar}' => $location,
-            '{precio}' => '$ 15,000.00',
+            '{precio}' => trim($currency . ' 15,000.00'),
          ];
                   // Preview uses the configured invoice clause only when it has content.
          $pc_vu_demo_vars = [
             '{fecha_compra}' => Utils::escape(Utils::dateToText('2026-01-01', $config['timezone'])),
             '{factura}'      => 'DEMO-FACT-001',
             '{proveedor}'    => 'Proveedor demo',
-            '{precio}'       => '$ 15,000.00',
+            '{precio}'       => trim($currency . ' 15,000.00'),
          ];
          $pc_vu_demo_tpl = trim($config['pc_vida_util_factura'] ?? '');
          $clausula_vida_util_demo = $pc_vu_demo_tpl !== ''
             ? Utils::applyTemplate($pc_vu_demo_tpl, $pc_vu_demo_vars) . '<br>'
             : Utils::applyTemplate(
-               'Se establece como <strong>vida útil</strong> un periodo de 24 meses contados a partir del {fecha_compra}, con base en la factura {factura} emitida por {proveedor}.',
+               'Registro de compra: {fecha_compra}, documento {factura}, proveedor {proveedor}. La vida útil se determinará conforme a la política interna aplicable.',
                $pc_vu_demo_vars
             ) . '<br>';
 
@@ -2597,7 +2598,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Impresora_DE
       $phoneFirstPage = $pdf->getPage();
       $pdf->setQrForPage($phoneFirstPage, $CFG_GLPI['url_base']);
 
-      $currency      = !empty($config['currency']) ? $config['currency'] : '$';
+      $currency      = !empty($config['currency']) ? $config['currency'] : '';
       $employee_line = ($show_employee && $demo_emp) ? (__("Employee No.: ", "responsivas") . $demo_emp) : '';
 
       $pho_vars = [
@@ -2607,7 +2608,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Impresora_DE
          '{marca}'              => 'Samsung',          '{modelo}'        => 'Galaxy A54 5G',
          '{estado}'             => $demo_state,
          '{almacenamiento}'     => '128 GB',           '{ram}'           => '6 GB',
-         '{linea}'              => '662-100-0001',     '{precio}'        => '$ 7,500.00',
+         '{linea}'              => '662-100-0001',     '{precio}'        => trim($currency . ' 7,500.00'),
          '{fecha}'              => Utils::escape(Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone'])),
          '{lugar}'              => $location,
          '{direccion}'          => $address,
@@ -2615,7 +2616,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Impresora_DE
          '{hora}'               => (new \DateTime('now', new \DateTimeZone($config['timezone'])))->format('H') . ':00',
          '{testigo1}'           => Utils::escape($testigo1),       '{testigo2}'      => Utils::escape($testigo2),
          '{representante}'      => Utils::escape($rep),
-         '{clausula_vida_util}' => 'Se establece como <strong>vida útil</strong> un periodo de 24 meses desde la fecha de asignación.',
+         '{clausula_vida_util}' => 'La vida útil estimada se determinará conforme a los registros del activo y a la política interna aplicable.',
       ];
       $pho_titulo    = Utils::applyTemplate($config['pho_titulo'] ?? 'CONTRATO DE COMODATO', $pho_vars);
       $pho_apertura  = Utils::applyTemplate($config['pho_apertura']  ?? '', $pho_vars);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use GlpiPlugin\Responsivas\Paths;
 use GlpiPlugin\Responsivas\Pdf\PdfBuilder;
+use GlpiPlugin\Responsivas\Service\PdfTempFileManager;
 use GlpiPlugin\Responsivas\Service\ConfigService;
 use GlpiPlugin\Responsivas\Utils;
 
@@ -224,11 +225,66 @@ $tests = [
         $assertTrue(str_contains($html, '<span style="font-weight:bold">Bold</span>'), 'Supported bold formatting must remain available.');
     },
 
+
+    'Orphaned PDF cleanup removes only old files created by Responsivas' => static function () use ($assertSame, $assertTrue, $assertFalse): void {
+        $directory = sys_get_temp_dir() . '/responsivas-cleanup-' . bin2hex(random_bytes(5));
+        if (!mkdir($directory, 0700, true)) {
+            throw new RuntimeException('Could not create temporary cleanup test directory.');
+        }
+
+        try {
+            $now = time();
+            $stale = $directory . '/responsivas_oldpdf';
+            $fresh = $directory . '/responsivas_fresh';
+            $foreign = $directory . '/other-plugin_oldpdf';
+            $subdirectory = $directory . '/responsivas_directory';
+            $outside = $directory . '-outside-file';
+            $symlink = $directory . '/responsivas_link';
+            file_put_contents($stale, 'expired PDF');
+            file_put_contents($fresh, 'active PDF');
+            file_put_contents($foreign, 'unrelated file');
+            file_put_contents($outside, 'outside target');
+            mkdir($subdirectory);
+            touch($stale, $now - 3601);
+            touch($fresh, $now - 3599);
+            touch($foreign, $now - 7200);
+            touch($subdirectory, $now - 7200);
+            $hasSymlink = @symlink($outside, $symlink);
+            if ($hasSymlink) {
+                touch($symlink, $now - 7200);
+            }
+
+            $assertSame(1, PdfTempFileManager::cleanupStaleFiles($directory, $now), 'Exactly one stale regular plugin PDF should be deleted.');
+            $assertFalse(is_file($stale), 'Expired Responsivas PDF should be removed.');
+            $assertTrue(is_file($fresh), 'A file inside the one-hour grace period must be retained.');
+            $assertTrue(is_file($foreign), 'Files from other applications must never be removed.');
+            $assertTrue(is_dir($subdirectory), 'Directories must never be removed.');
+            if ($hasSymlink) {
+                $assertTrue(is_link($symlink), 'Symlinks must never be removed by the cleanup pass.');
+                $assertTrue(is_file($outside), 'The target of a symlink must remain untouched.');
+            }
+        } finally {
+            foreach ([$directory . '/responsivas_oldpdf', $directory . '/responsivas_fresh', $directory . '/other-plugin_oldpdf', $directory . '/responsivas_link', $directory . '-outside-file'] as $file) {
+                if (is_file($file) || is_link($file)) {
+                    unlink($file);
+                }
+            }
+            if (is_dir($directory . '/responsivas_directory')) {
+                rmdir($directory . '/responsivas_directory');
+            }
+            rmdir($directory);
+        }
+    },
+
     'Date formatting has a safe fallback for invalid input' => static function () use ($assertSame, $assertTrue): void {
         $assertSame('N/A', Utils::dateToText(null, 'UTC'), 'Missing date should use the documented fallback.');
         $assertSame('N/A', Utils::dateToText('not-a-date', 'UTC'), 'Invalid date should use the documented fallback.');
         $valid = Utils::dateToText('2024-01-02 12:00:00', 'UTC');
-        $assertTrue($valid !== '' && $valid !== 'N/A', 'A valid date should be localized.');
+        if (class_exists('IntlDateFormatter')) {
+            $assertTrue($valid !== '' && $valid !== 'N/A', 'A valid date should be localized when PHP intl is available.');
+        } else {
+            $assertSame('N/A', $valid, 'A valid date should use the documented safe fallback when PHP intl is unavailable.');
+        }
     },
 ];
 

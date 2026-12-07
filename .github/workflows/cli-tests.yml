@@ -36,7 +36,7 @@ jobs:
           - php: "8.5"
             experimental: false
           - php: "8.6"
-            experimental: true
+            experimental: false
           - php: "8.7"
             experimental: true
     continue-on-error: ${{ matrix.experimental }}
@@ -106,21 +106,24 @@ jobs:
           archive="$(find "$RUNNER_TEMP/responsivas-dist" -maxdepth 1 -type f -name 'responsivas-*.zip' -print -quit)"
           test -n "$archive"
           unzip -t "$archive"
-          if unzip -Z1 "$archive" | grep -Evq '^responsivas(/|$)'; then
+          archive_listing="$RUNNER_TEMP/responsivas-archive-list.txt"
+          unzip -Z1 "$archive" > "$archive_listing"
+          if grep -Evq '^responsivas(/|$)' "$archive_listing"; then
             echo "Archive contains a path outside the responsivas/ installation root." >&2
             exit 1
           fi
-          if unzip -Z1 "$archive" | grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$'; then
+          if grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$' "$archive_listing"; then
             echo "Development-only files leaked into the installation archive." >&2
             exit 1
           fi
-          unzip -Z1 "$archive" | grep -qx 'responsivas/setup.php'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/hook.php'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/plugin.xml'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/src/Pdf/PdfBuilder.php'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/templates/user/tab.html.twig'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/locales/es_MX.mo'
-          unzip -Z1 "$archive" | grep -qx 'responsivas/assets/schematics/computer_general.png'
+          grep -qx 'responsivas/setup.php' "$archive_listing"
+          grep -qx 'responsivas/hook.php' "$archive_listing"
+          grep -qx 'responsivas/plugin.xml' "$archive_listing"
+          grep -qx 'responsivas/src/Pdf/PdfBuilder.php' "$archive_listing"
+          grep -qx 'responsivas/src/Service/PdfTempFileManager.php' "$archive_listing"
+          grep -qx 'responsivas/templates/user/tab.html.twig' "$archive_listing"
+          grep -qx 'responsivas/locales/es_MX.mo' "$archive_listing"
+          grep -qx 'responsivas/assets/schematics/computer_general.png' "$archive_listing"
 
       - name: Upload validated installation ZIP
         if: matrix.php == '8.3' && !matrix.experimental
