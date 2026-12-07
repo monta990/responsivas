@@ -682,10 +682,10 @@ msgstr ""
 msgid "Bottom right"
 msgstr ""
 
-msgid "Example: SIS-RESP-001"
+msgid "Example: Document code"
 msgstr ""
 
-msgid "Example: Rev 1.4 08/01/2026"
+msgid "Example: Version / date"
 msgstr ""
 
 msgid "Document footer"

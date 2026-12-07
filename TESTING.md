@@ -22,8 +22,8 @@ Validate translation catalogs:
 Build and inspect the exact installation archive:
 
     bash scripts/package.sh dist
-    unzip -t dist/responsivas-1.6.6.zip
-    unzip -Z1 dist/responsivas-1.6.6.zip
+    unzip -t dist/responsivas-1.6.8.zip
+    unzip -Z1 dist/responsivas-1.6.8.zip
 
 ## Coverage areas
 
@@ -45,7 +45,7 @@ Build and inspect the exact installation archive:
 - Release: version/manifest/changelog consistency, production allow-list,
   required runtime files, image integrity and ZIP structure.
 - Static analysis: PHP lint with deprecated-syntax detection, GLPI-aware
-  PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The current 1.6.6
+  PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The current 1.6.8
   template baseline is 127 formatting findings; CI reports them and rejects
   any increase until the templates are cleaned in a separate behavior-neutral change.
   PHPStan and Psalm findings are recorded per GLPI branch in
@@ -53,6 +53,10 @@ Build and inspect the exact installation archive:
   triaged; they are not a clean analysis result.
 - Security automation: secret scanning, workflow auditing and CodeQL analysis
   of GitHub Actions definitions.
+
+## Version matrix
+
+PHP 8.2–8.6 are blocking CI targets. PHP 8.7 remains experimental and non-blocking until the runtime is supported by the project toolchain.
 
 ## Scope boundaries
 

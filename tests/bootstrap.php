@@ -16,6 +16,7 @@ $_SESSION = [];
 
 require_once __DIR__ . '/fixtures/glpi-stubs.php';
 require_once $pluginRoot . '/src/Paths.php';
+require_once $pluginRoot . '/src/Service/PdfTempFileManager.php';
 require_once $pluginRoot . '/src/Utils.php';
 require_once $pluginRoot . '/src/Exception/MissingEntityLocationException.php';
 require_once $pluginRoot . '/src/Pdf/PdfBuilder.php';

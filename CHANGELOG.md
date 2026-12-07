@@ -1,3 +1,24 @@
+## [1.6.8] — 2026-12-06
+
+### Fixed
+
+- **Neutral first-install configuration** — Removed the previous vendor name, assumed GLPI user IDs, organization-specific document identifiers/revision dates, fixed currency symbol and fixed replacement amount from defaults. New installs now start with editable, neutral operational wording; existing saved settings and templates remain preserved by the unchanged schema `keep` policy.
+- **Phone and asset document wording** — Replaced default clauses that embedded fixed liability, replacement and service-life terms with neutral delivery/return records and a clear administrator review requirement. Fallback PDF wording no longer assumes a 24-month service life.
+- **Orphaned temporary PDF files** — Added a conservative cleanup pass for direct regular files using the plugin-specific `responsivas_` prefix older than one hour. Symlinks, directories, recent files and unrelated filenames are left untouched. The existing five-minute session-bound download ticket flow is unchanged.
+- **Date test portability** — The CLI date test now verifies the localized output when PHP `intl` is available and the documented `N/A` fallback when it is not.
+
+### Changed
+
+- **PHP CI matrix** — PHP 8.6 is now a required blocking target; PHP 8.7 remains experimental/non-blocking.
+- **Release packaging** — Added a release-published workflow that builds the install ZIP with the production allow-list and uploads the ZIP plus SHA-256 checksum directly to the GitHub Release. The uploaded release asset is not a ZIP containing another ZIP.
+- **Documentation** — Added a default-template/legal-review notice, updated version/test references and added deployment handoff notes.
+
+### Compatibility and migration
+
+- GLPI 11 and GLPI 12 compatibility declarations are unchanged.
+- PHP minimums remain unchanged.
+- Configuration schema version remains `1` intentionally: existing user-defined documents, company information, currency, footer values, witness IDs and logo are not reset during upgrade.
+
 All notable changes to this project are documented in this file.
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).

@@ -6,6 +6,7 @@
   <strong>GLPI plugin — Automatically generates PDF responsibility documents and loan contracts for IT assets assigned to users</strong>
 </p>
 <p align="center">
+  <a href="https://github.com/monta990/responsivas/releases/latest" target="_blank"><img src="https://img.shields.io/badge/Version-1.6.8-blue" alt="Plugin version 1.6.8"></a>
   <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-12.0%2B-blue" alt="GLPI compatibility"></a>
   <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-11.0%2B-blue" alt="GLPI compatibility"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank"><img src="https://img.shields.io/badge/License-GPL%20v3%2B-green" alt="License"></a>
@@ -46,6 +47,10 @@ Responsibility PDF generation from the User tab uses **POST requests protected b
 - 🖼️ JPG/PNG institutional logo support, including transparent PNG preservation.
 - 🔐 GLPI permission and CSRF protections.
 - 🌍 Spanish (Mexico), French, German and Italian translations.
+
+## Default document templates
+
+New installations start with neutral operational examples and no preselected company, witness, representative, currency or internal document code. The administrator must adapt the templates to the organization's actual procedures before using them. The sample text is not legal advice and should be reviewed by the organization's legal or compliance team before being used as a binding responsibility document or loan agreement. Existing installations keep their saved configuration during updates.
 
 ## Requirements
 

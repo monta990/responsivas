@@ -45,8 +45,8 @@ if (!class_exists('Config', false)) {
                     'pc_footer_right_2' => '',
                     'pho_footer_left_1' => 'Original: Company',
                     'pho_footer_right_1' => 'Copy: Employee',
-                    'pho_footer_left_2' => 'SIS-RESP-002',
-                    'pho_footer_right_2' => 'Rev 1.6.7',
+                    'pho_footer_left_2' => 'PHONE-DEMO-CODE',
+                    'pho_footer_right_2' => 'Version / date demo',
                 ];
             }
 

@@ -47,10 +47,30 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 try {
+    // Fresh installs receive neutral templates and no organization-specific IDs.
+    Config::$values = [];
+    $assert(plugin_responsivas_install() === true, 'Fresh plugin installation should succeed.');
+    $fresh = Config::getConfigurationValues('plugin_responsivas');
+    $assert(($fresh['company_name'] ?? null) === '', 'Fresh install must not assume a company name.');
+    $assert(($fresh['testigo_1'] ?? null) === 0 && ($fresh['testigo_2'] ?? null) === 0, 'Fresh install must not assume user IDs for witnesses.');
+    $assert(($fresh['representante'] ?? null) === 0, 'Fresh install must not assume a representative user ID.');
+    $assert(($fresh['currency'] ?? null) === '', 'Fresh install must not assume a currency symbol.');
+    $assert(!str_contains((string)($fresh['pc_cuerpo'] ?? ''), 'Capital Humano'), 'Fresh computer template must not contain organization-specific departments.');
+    $assert(!str_contains((string)($fresh['pho_clausulas'] ?? ''), '$400.00'), 'Fresh phone template must not impose a preset replacement amount.');
+    $assert(!str_contains(implode(' ', array_map('strval', $fresh)), 'Sontechs'), 'Fresh configuration must not contain prior vendor branding.');
+    $assert(!str_contains(implode(' ', array_map('strval', $fresh)), 'SIS-RESP-'), 'Fresh configuration must not contain organization-specific document codes.');
+
     Config::$values = [
         'plugin_responsivas' => [
             'company_name' => 'Customer Company',
+            'currency' => 'USD',
+            'testigo_1' => 41,
+            'testigo_2' => 42,
+            'representante' => 43,
+            'cellphone_type_id' => 44,
             'pc_titulo' => 'Customer responsibility title',
+            'pho_clausulas' => 'Customer-approved phone agreement',
+            'pc_footer_left_2' => 'CUSTOM-COMPUTER-CODE',
             'pc_enable_visual_inspection' => 0,
             'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
         ],
@@ -62,7 +82,13 @@ try {
 
     $config = Config::getConfigurationValues('plugin_responsivas');
     $assert(($config['company_name'] ?? null) === 'Customer Company', 'Company name was overwritten during install.');
+    $assert(($config['currency'] ?? null) === 'USD', 'Currency was overwritten during install.');
+    $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Witness references were overwritten during install.');
+    $assert(($config['representante'] ?? null) === 43, 'Representative reference was overwritten during install.');
+    $assert(($config['cellphone_type_id'] ?? null) === 44, 'Phone type reference was overwritten during install.');
     $assert(($config['pc_titulo'] ?? null) === 'Customer responsibility title', 'Document template was overwritten during install.');
+    $assert(($config['pho_clausulas'] ?? null) === 'Customer-approved phone agreement', 'Phone agreement template was overwritten during install.');
+    $assert(($config['pc_footer_left_2'] ?? null) === 'CUSTOM-COMPUTER-CODE', 'Custom footer code was overwritten during install.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Disabled manual form setting was not preserved.');
     $assert(isset($config['pho_return_title']), 'New manual-form defaults were not created.');
 
@@ -73,10 +99,16 @@ try {
 
     // An update with the current schema must not reset settings or replace the
     // custom logo. It must add only missing schema keys.
-    $assert(plugin_responsivas_update('1.6.5', '1.6.6') === true, 'Plugin update hook should succeed.');
+    $assert(plugin_responsivas_update('1.6.7', '1.6.8') === true, 'Plugin update hook should succeed.');
     $config = Config::getConfigurationValues('plugin_responsivas');
     $assert(($config['company_name'] ?? null) === 'Customer Company', 'Update overwrote the company name.');
+    $assert(($config['currency'] ?? null) === 'USD', 'Update overwrote the currency.');
+    $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Update overwrote witness references.');
+    $assert(($config['representante'] ?? null) === 43, 'Update overwrote the representative reference.');
+    $assert(($config['cellphone_type_id'] ?? null) === 44, 'Update overwrote the phone type reference.');
     $assert(($config['pc_titulo'] ?? null) === 'Customer responsibility title', 'Update overwrote a customized document template.');
+    $assert(($config['pho_clausulas'] ?? null) === 'Customer-approved phone agreement', 'Update overwrote the phone agreement template.');
+    $assert(($config['pc_footer_left_2'] ?? null) === 'CUSTOM-COMPUTER-CODE', 'Update overwrote a custom document footer code.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
     $assert(file_get_contents($logoPath) === $customLogo, 'Update overwrote the administrator logo.');
 
@@ -84,6 +116,10 @@ try {
     // their declared default, exactly as the lifecycle contract documents.
     Config::$values['plugin_responsivas'] = [
         'company_name' => 'Preserve this company',
+        'currency' => 'EUR',
+        'testigo_1' => 51,
+        'representante' => 53,
+        'pc_footer_left_2' => 'PRESERVE-THIS-CODE',
         'pc_titulo' => 'Old schema custom title',
         'pc_enable_visual_inspection' => 0,
         'config_schema_version' => '0',
@@ -94,6 +130,9 @@ try {
     $defaults = plugin_responsivas_getDefaults();
 
     $assert(($config['company_name'] ?? null) === 'Preserve this company', 'Schema migration overwrote a keep-field value.');
+    $assert(($config['currency'] ?? null) === 'EUR', 'Schema migration overwrote the configured currency.');
+    $assert(($config['testigo_1'] ?? null) === 51 && ($config['representante'] ?? null) === 53, 'Schema migration overwrote user/reference IDs.');
+    $assert(($config['pc_footer_left_2'] ?? null) === 'PRESERVE-THIS-CODE', 'Schema migration overwrote a custom footer code.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Schema migration overwrote a keep-field manual-form switch.');
     $assert(($config['pc_titulo'] ?? null) === ($defaults['pc_titulo'] ?? null), 'Schema migration did not reset the field marked reset.');
     $assert(($config['config_schema_version'] ?? null) === PLUGIN_RESPONSIVAS_SCHEMA_VERSION, 'Schema version did not advance.');

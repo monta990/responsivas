@@ -69,6 +69,17 @@ $expect(
         && str_contains($pluginXml, '<compatibility>~12.0</compatibility>'),
     'plugin.xml must advertise both GLPI 11 and GLPI 12 compatibility.'
 );
+$expect(substr_count($pluginXml, '<version>') === 1, 'plugin.xml must expose only the latest plugin version.');
+$expect(
+    str_contains($hook, "'company_name'         => ['default'=>''")
+        && str_contains($hook, "'currency'             => ['default'=>''")
+        && str_contains($hook, "'testigo_1'            => ['default'=>0")
+        && !str_contains($hook, 'Sontechs')
+        && !str_contains($hook, 'SIS-RESP-')
+        && !str_contains($hook, '24 meses')
+        && !str_contains($hook, '$400.00'),
+    'Fresh-install document defaults must not embed vendor, user-ID, currency, document-code or fixed-liability assumptions.'
+);
 $expect(
     str_contains($readme, '11.x / 12.x')
         && str_contains($readme, '8.2+ on GLPI 11')
@@ -107,6 +118,7 @@ $requiredFiles = [
     'src/Controller/ReturnController.php',
     'src/Service/ConfigService.php',
     'src/Service/MailService.php',
+    'src/Service/PdfTempFileManager.php',
     'src/Service/UpdateChecker.php',
     'locales/responsivas.pot',
     'locales/es_MX.po',
@@ -206,11 +218,17 @@ $expect(str_contains($pdfBuilder, '->canView()') && str_contains($pdfBuilder, 'h
 $expect(str_contains($pdfSource, 'random_bytes(32)'), 'PDF download tickets must use cryptographically strong tokens.');
 $expect(str_contains($pdfSource, 'expires') && str_contains($pdfSource, 'is_file($path)'), 'PDF tickets must be time-limited and tied to an existing file.');
 $expect(str_contains($pdfSource, 'X-Content-Type-Options'), 'PDF responses must set nosniff.');
+$expect(str_contains($pdfSource, 'PdfTempFileManager::cleanupStaleFiles()'), 'PDF generation must clean orphaned files created by the plugin.');
+$expect(str_contains($read('src/Service/PdfTempFileManager.php'), "private const FILE_PREFIX = 'responsivas_'"), 'Temporary PDF cleanup must be scoped to the plugin-specific prefix.');
 $expect(str_contains($configSource, 'exportableKeys()'), 'Configuration export/import must use an explicit allow-list.');
 $expect(str_contains($configSource, 'base64_decode((string)$data[\'logo\'][\'data\'], true)'), 'Logo imports must use strict Base64 decoding.');
 $expect(str_contains($configSource, "=== 'image/png'") && str_contains($configSource, '500 * 1024'), 'Logo imports must validate MIME and size.');
 $expect(str_contains($pdfBase, 'getAutoPageBreak()') && str_contains($pdfBase, 'getBreakMargin()') && str_contains($pdfBase, 'finally'), 'PDF footer must restore TCPDF page-break state.');
 $expect(str_contains($pdfSource, 'Output($filename, \'S\')'), 'PDF generation must use in-memory output for GLPI 11/12 compatibility.');
+$pcPreviewStart = strpos($pdfBuilder, 'if ($type === \'pc\') {');
+$pcPreviewCurrency = $pcPreviewStart === false ? false : strpos($pdfBuilder, '$currency = !empty($config[\'currency\'])', $pcPreviewStart);
+$expect($pcPreviewCurrency !== false, 'Computer preview must initialize the optional currency before using it.');
+$expect(str_contains($read('src/Service/PdfTempFileManager.php'), 'STALE_AFTER_SECONDS = 3600'), 'Orphaned PDF cleanup must retain its documented one-hour grace period.');
 
 $pageTemplate = $read('templates/config/page.html.twig');
 $userTemplate = $read('templates/user/tab.html.twig');
@@ -253,6 +271,8 @@ foreach (['tab_email', 'tab_general', 'tab_pc', 'tab_pri', 'tab_pho'] as $templa
 $expect(str_contains($userTemplate, 'name="_glpi_csrf_token"'), 'User actions must include CSRF tokens.');
 $expect(str_contains($userTemplate, 'data-resp-pdf-form'), 'PDF generation form contract disappeared from the user tab.');
 $expect(str_contains($hook, 'migrateConfig') && str_contains($hook, "'migrate'=>'keep'"), 'Configuration lifecycle must preserve the schema migration policy.');
+$releaseWorkflow = $read('.github/workflows/release.yml');
+$expect(str_contains($releaseWorkflow, 'gh release upload') && str_contains($releaseWorkflow, 'sha256sum'), 'Published releases must receive the direct install ZIP and its checksum.');
 
 $expectedLocales = [
     'es_MX' => 'es_MX',

@@ -333,7 +333,7 @@ $maxSize     = 500 * 1024;
 $allowedMime = ['image/png', 'image/jpeg'];
 $logoPath    = Paths::logoPath();
 $latestReleaseVersion = UpdateChecker::latest();
-$currentPluginVersion  = plugin_version_responsivas()['version'] ?? '1.6.0';
+$currentPluginVersion  = plugin_version_responsivas()['version'] ?? '1.6.8';
 $updateAvailable       = $latestReleaseVersion !== null && version_compare($latestReleaseVersion, $currentPluginVersion, '>');
 
 /* =====================================================
@@ -386,7 +386,7 @@ if (isset($_POST['update'])) {
         'watermark_text'       => mb_substr(Utils::escape(trim($_POST['watermark_text'] ?? '')), 0, 40),
         'watermark_opacity'    => max(5, min(100, (int)($_POST['watermark_opacity'] ?? 25))),
         'company_name'         => Utils::escape(trim($_POST['company_name'] ?? '')),
-        'currency'             => Utils::escape(trim($_POST['currency']      ?? '$')),
+        'currency'             => Utils::escape(trim($_POST['currency']      ?? '')),
         'testigo_1'            => (int)($_POST['testigo_1']       ?? 0),
         'testigo_2'            => (int)($_POST['testigo_2']       ?? 0),
         'representante'        => (int)($_POST['representante']   ?? 0),

@@ -68,18 +68,20 @@ rm -f "$ARCHIVE"
 )
 
 unzip -tq "$ARCHIVE"
+ARCHIVE_LIST="$WORK_DIR/archive-list.txt"
+unzip -Z1 "$ARCHIVE" > "$ARCHIVE_LIST"
 
-if unzip -Z1 "$ARCHIVE" | grep -Evq '^responsivas(/|$)'; then
+if grep -Evq '^responsivas(/|$)' "$ARCHIVE_LIST"; then
     echo "Unexpected archive entry outside the responsivas/ root." >&2
     exit 1
 fi
 
-if unzip -Z1 "$ARCHIVE" | grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$'; then
+if grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$' "$ARCHIVE_LIST"; then
     echo "Development tooling or configuration was included in the installation archive." >&2
     exit 1
 fi
 
-if unzip -Z1 "$ARCHIVE" | grep -Eiq '(^|/)([.]DS_Store|Thumbs[.]db)$|[.](log|cache|tmp)$'; then
+if grep -Eiq '(^|/)([.]DS_Store|Thumbs[.]db)$|[.](log|cache|tmp)$' "$ARCHIVE_LIST"; then
     echo "Unexpected local or temporary file found in the installation archive." >&2
     exit 1
 fi
@@ -89,15 +91,15 @@ for entry in \
     responsivas/hook.php \
     responsivas/plugin.xml \
     responsivas/src/Pdf/PdfBuilder.php \
+    responsivas/src/Service/PdfTempFileManager.php \
     responsivas/src/Controller/PdfController.php \
     responsivas/templates/user/tab.html.twig \
     responsivas/locales/es_MX.mo \
     responsivas/assets/schematics/computer_general.png
 do
-    if ! unzip -Z1 "$ARCHIVE" | grep -qx "$entry"; then
+    if ! grep -qx "$entry" "$ARCHIVE_LIST"; then
         echo "Required installation file missing from archive: $entry" >&2
         exit 1
     fi
 done
-
 echo "Created and validated $ARCHIVE"
