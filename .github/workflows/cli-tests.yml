@@ -144,7 +144,24 @@ jobs:
           unzip -Z1 "$final_archive" > "$listing"
           grep -qx 'responsivas/setup.php' "$listing"
           grep -qx 'responsivas/plugin.xml' "$listing"
-          if grep -Eq '\\.zip "$listing"; then
+          if grep -Eq '\\.zip
+            echo "Nested ZIP detected in final installation archive." >&2
+            exit 1
+          fi
+          echo "Final installable artifact: $final_archive"
+          ls -l "$final_dir"
+
+      - name: Upload final installable ZIP and checksum
+        if: matrix.php == '8.3' && !matrix.experimental
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: responsivas-installable
+          path: |
+            ${{ runner.temp }}/final-artifact/responsivas-*.zip
+            ${{ runner.temp }}/final-artifact/responsivas-*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+ "$listing"; then
             echo "Nested ZIP detected in final installation archive." >&2
             exit 1
           fi
