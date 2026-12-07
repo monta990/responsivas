@@ -172,8 +172,6 @@ jobs:
           fi
           echo "TwigCS baseline: $violations/$baseline pre-existing template findings; no increase detected."
       - name: PHPStan with GLPI extensions
-        # Initial baseline is diagnostic-only; do not report a clean analysis until findings are reviewed.
-        continue-on-error: true
         working-directory: glpi
         run: |
           vendor/bin/phpstan analyse \
@@ -183,8 +181,6 @@ jobs:
             --memory-limit=1G
 
       - name: Psalm security and taint analysis
-        # Initial baseline is diagnostic-only; do not report a clean analysis until findings are reviewed.
-        continue-on-error: true
         working-directory: glpi
         run: |
           vendor/bin/psalm \
