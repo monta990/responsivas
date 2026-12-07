@@ -2543,14 +2543,14 @@ HTML;
             '{estado}' => $demo_state,
             '{fecha}' => Utils::escape(Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone'])),
             '{lugar}' => $location,
-            '{precio}' => trim($currency . ' 15,000.00'),
+            '{precio}' => Utils::escape(trim($currency . ' 15,000.00')),
          ];
                   // Preview uses the configured invoice clause only when it has content.
          $pc_vu_demo_vars = [
             '{fecha_compra}' => Utils::escape(Utils::dateToText('2026-01-01', $config['timezone'])),
             '{factura}'      => 'DEMO-FACT-001',
             '{proveedor}'    => 'Proveedor demo',
-            '{precio}'       => trim($currency . ' 15,000.00'),
+            '{precio}'       => Utils::escape(trim($currency . ' 15,000.00')),
          ];
          $pc_vu_demo_tpl = trim($config['pc_vida_util_factura'] ?? '');
          $clausula_vida_util_demo = $pc_vu_demo_tpl !== ''
@@ -2656,7 +2656,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Impresora_DE
          '{marca}'              => 'Samsung',          '{modelo}'        => 'Galaxy A54 5G',
          '{estado}'             => $demo_state,
          '{almacenamiento}'     => '128 GB',           '{ram}'           => '6 GB',
-         '{linea}'              => '662-100-0001',     '{precio}'        => trim($currency . ' 7,500.00'),
+         '{linea}'              => '662-100-0001',     '{precio}'        => Utils::escape(trim($currency . ' 7,500.00')),
          '{fecha}'              => Utils::escape(Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone'])),
          '{lugar}'              => $location,
          '{direccion}'          => $address,

@@ -75,6 +75,30 @@ New installations start with neutral operational examples and no preselected com
 
 On installation or update, the plugin clears the plugin-related Twig/locale cache required by its templates and translations.
 
+## Secure temporary PDF storage on Windows
+
+On POSIX systems, Responsivas validates the configured temporary directory and every ancestor. Each ancestor must be owned by root or by the PHP process account. Group/world-writable ancestors are accepted only when the sticky bit protects entries, as with a standard root-owned /tmp; unrelated-account-owned ancestors are rejected even when ACLs grant the PHP process write access.
+
+On Windows, PHP's standard filesystem API cannot establish whether an NTFS DACL grants access to other local accounts. Responsivas therefore fails closed unless an administrator provisions a dedicated directory for this GLPI installation and exposes both settings to the IIS FastCGI PHP process. Do not reuse the same directory across separate GLPI instances:
+
+- RESPONSIVAS_PRIVATE_TEMP_DIR — absolute path to the dedicated directory, for example C:\ProgramData\GLPI\Responsivas\private-tmp.
+- RESPONSIVAS_PRIVATE_TEMP_DIR_ACL_VERIFIED=1 — administrator attestation that this exact directory and its ancestor chain are not writable by untrusted accounts and that its DACL grants access only to the GLPI application-pool identity, SYSTEM and local Administrators.
+
+Example PowerShell (replace GLPI with the actual IIS application-pool name):
+
+```powershell
+$path = 'C:\ProgramData\GLPI\Responsivas\private-tmp'
+New-Item -ItemType Directory -Force -Path $path | Out-Null
+icacls $path /inheritance:r
+icacls $path /grant:r 'IIS AppPool\GLPI:(OI)(CI)M' 'SYSTEM:(OI)(CI)F' 'BUILTIN\Administrators:(OI)(CI)F'
+[Environment]::SetEnvironmentVariable('RESPONSIVAS_PRIVATE_TEMP_DIR', $path, 'Machine')
+[Environment]::SetEnvironmentVariable('RESPONSIVAS_PRIVATE_TEMP_DIR_ACL_VERIFIED', '1', 'Machine')
+```
+
+Protect the parent directories as well, expose the environment variables to FastCGI, and recycle the IIS application pool. Do not set the verification flag until the ACLs have been checked. LOCALAPPDATA, USERPROFILE and a shared system temp directory are not accepted as proof of privacy.
+
+Expired 1.6.7 PDFs are deleted automatically only on POSIX when a still-recorded session ticket identifies a direct tempnam() file whose owner, mode, path, inode and PDF signature can be verified. On Windows, PHP cannot prove the historical NTFS ACL of a legacy tempnam() file; its expired session ticket is retained for administrator review. After verifying the exact recorded path and its ACL, remove only that file manually. The plugin never broadly sweeps legacy responsivas_* files; untracked leftovers also require manual review.
+
 ## Manual visual inspection and return forms
 
 The manual forms are independent printable documents. They are **not an additional page automatically appended to the normal responsibility PDF**.
