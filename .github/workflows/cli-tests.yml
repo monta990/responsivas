@@ -136,13 +136,17 @@ jobs:
           test -f "$source_archive"
           cp "$source_archive" "$final_archive"
           cmp --silent "$source_archive" "$final_archive"
-          sha256sum "$final_archive" > "$final_archive.sha256"
+          (
+            cd "$final_dir"
+            sha256sum "responsivas-$version.zip" > "responsivas-$version.zip.sha256"
+            sha256sum --check "responsivas-$version.zip.sha256"
+          )
           unzip -tq "$final_archive"
           listing="$RUNNER_TEMP/final-archive-list.txt"
           unzip -Z1 "$final_archive" > "$listing"
           grep -qx 'responsivas/setup.php' "$listing"
           grep -qx 'responsivas/plugin.xml' "$listing"
-          if grep -Eq '\\.zip$' "$listing"; then
+          if grep -Eiq '[.]zip$' "$listing"; then
             echo "Nested ZIP detected in final installation archive." >&2
             exit 1
           fi

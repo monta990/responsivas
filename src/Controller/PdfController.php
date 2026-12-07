@@ -38,7 +38,7 @@ final class PdfController extends AbstractController
     public function file(string $token, string $filename): Response
     {
         \Session::checkLoginUser();
-        if (!\Session::haveRight('user', READ)) {
+        if (!\Session::haveRight(\User::$rightname, READ)) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -101,7 +101,7 @@ final class PdfController extends AbstractController
     private function generate(Request $request, string $type): Response
     {
         \Session::checkLoginUser();
-        if (!\Session::haveRight('user', READ)) {
+        if (!\Session::haveRight(\User::$rightname, READ)) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -124,19 +124,21 @@ final class PdfController extends AbstractController
         }
 
         try {
-            $method = match ($type) {
-                'computer' => 'buildComputerPdf',
-                'printer'  => 'buildPrinterPdf',
-                'phone'    => 'buildPhonePdf',
+            $result = match ($type) {
+                'computer' => PdfBuilder::buildComputerPdf($userId),
+                'printer'  => PdfBuilder::buildPrinterPdf($userId),
+                'phone'    => PdfBuilder::buildPhonePdf($userId),
+                default => throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException(
+                    __('Invalid PDF type.', 'responsivas')
+                ),
             };
-            $result = PdfBuilder::$method($userId);
         } catch (MissingEntityLocationException $e) {
-            \Session::addMessageAfterRedirect($e->getMessage(), false, WARNING);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, WARNING);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/') . '/front/user.form.php?id=' . $userId
             );
         } catch (\RuntimeException $e) {
-            \Session::addMessageAfterRedirect($e->getMessage(), false, ERROR);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/') . '/front/user.form.php?id=' . $userId
             );
@@ -146,10 +148,7 @@ final class PdfController extends AbstractController
         PdfTempFileManager::cleanupStaleFiles();
 
         $filename = $result['filename'];
-        $tempFile = tempnam(sys_get_temp_dir(), 'responsivas_');
-        if ($tempFile === false) {
-            throw new \RuntimeException(__('Could not create a temporary PDF file.', 'responsivas'));
-        }
+        $tempFile = PdfTempFileManager::createTemporaryPdf();
 
         try {
             // Generate the PDF in memory first. TCPDF 7.0.x before 7.0.10 had a

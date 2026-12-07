@@ -108,7 +108,7 @@ $tests = [
         $rows = $private(
             PdfBuilder::class,
             'filterViewableRows',
-            [CommonDBTM::class, [['id' => 31], ['id' => 32], ['id' => 999]]]
+            [\Computer::class, [['id' => 31], ['id' => 32], ['id' => 999]]]
         );
         $assertSame([['id' => 31, 'name' => 'Visible']], $rows, 'Only authorized rows should enter generated documents.');
     },
@@ -264,7 +264,44 @@ $tests = [
     },
 
 
-    'Orphaned PDF cleanup removes only old files created by Responsivas' => static function () use ($assertSame, $assertTrue, $assertFalse): void {
+    'Temporary PDF files use a private directory and unguessable names' => static function () use ($assertTrue): void {
+        $path = PdfTempFileManager::createTemporaryPdf();
+        $directory = dirname($path);
+
+        try {
+            $resolvedDirectory = realpath($directory);
+            $resolvedTempRoot = realpath(sys_get_temp_dir());
+            $assertTrue(is_file($path), 'Temporary PDF placeholder must exist before content is written.');
+            $assertTrue(
+                $resolvedDirectory !== false
+                && $resolvedTempRoot !== false
+                && dirname($resolvedDirectory) === $resolvedTempRoot,
+                'Temporary PDF must be stored in a dedicated directory below the system temp root.'
+            );
+            $assertTrue(
+                preg_match('/^responsivas_pdf_[a-f0-9]{32}\\.pdf$/D', basename($path)) === 1,
+                'Temporary PDF name must contain a 128-bit random identifier.'
+            );
+
+            $directoryPermissions = fileperms($directory);
+            $filePermissions = fileperms($path);
+            $assertTrue(
+                $directoryPermissions !== false && ($directoryPermissions & 0777) === 0700,
+                'Temporary PDF directory must have private permissions.'
+            );
+            $assertTrue(
+                $filePermissions !== false && ($filePermissions & 0777) === 0600,
+                'Temporary PDF file must have private permissions.'
+            );
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+            @rmdir($directory);
+        }
+    },
+
+    'Orphaned PDF cleanup removes only owned stale PDFs in directories with glob metacharacters' => static function () use ($assertSame, $assertTrue, $assertFalse): void {
         $directory = sys_get_temp_dir() . '/responsivas-cleanup-[prod]-' . bin2hex(random_bytes(5));
         if (!mkdir($directory, 0700, true)) {
             throw new RuntimeException('Could not create temporary cleanup test directory.');
@@ -272,43 +309,63 @@ $tests = [
 
         try {
             $now = time();
-            $stale = $directory . '/responsivas_oldpdf';
-            $fresh = $directory . '/responsivas_fresh';
-            $foreign = $directory . '/other-plugin_oldpdf';
-            $subdirectory = $directory . '/responsivas_directory';
+            $stale = $directory . '/responsivas_pdf_' . str_repeat('a', 32) . '.pdf';
+            $fresh = $directory . '/responsivas_pdf_' . str_repeat('b', 32) . '.pdf';
+            $foreignPrefix = $directory . '/responsivas_export.csv';
+            $lookalike = $directory . '/responsivas_pdf_export.pdf';
+            $foreignPlugin = $directory . '/other-plugin_oldpdf';
+            $subdirectory = $directory . '/responsivas_pdf_' . str_repeat('c', 32) . '.pdf';
             $outside = $directory . '-outside-file';
-            $symlink = $directory . '/responsivas_link';
+            $symlink = $directory . '/responsivas_pdf_' . str_repeat('d', 32) . '.pdf';
+
             file_put_contents($stale, 'expired PDF');
             file_put_contents($fresh, 'active PDF');
-            file_put_contents($foreign, 'unrelated file');
+            file_put_contents($foreignPrefix, 'unrelated export');
+            file_put_contents($lookalike, 'unrelated PDF-like name');
+            file_put_contents($foreignPlugin, 'unrelated file');
             file_put_contents($outside, 'outside target');
             mkdir($subdirectory);
+
             touch($stale, $now - 3601);
             touch($fresh, $now - 3599);
-            touch($foreign, $now - 7200);
+            touch($foreignPrefix, $now - 7200);
+            touch($lookalike, $now - 7200);
+            touch($foreignPlugin, $now - 7200);
             touch($subdirectory, $now - 7200);
+
             $hasSymlink = @symlink($outside, $symlink);
             if ($hasSymlink) {
                 touch($symlink, $now - 7200);
             }
 
-            $assertSame(1, PdfTempFileManager::cleanupStaleFiles($directory, $now), 'Exactly one stale regular plugin PDF should be deleted.');
+            $assertSame(1, PdfTempFileManager::cleanupStaleFiles($directory, $now), 'Only the one stale, correctly named regular PDF should be deleted.');
             $assertFalse(is_file($stale), 'Expired Responsivas PDF should be removed.');
             $assertTrue(is_file($fresh), 'A file inside the one-hour grace period must be retained.');
-            $assertTrue(is_file($foreign), 'Files from other applications must never be removed.');
+            $assertTrue(is_file($foreignPrefix), 'Unrelated files with the broad Responsivas prefix must be preserved.');
+            $assertTrue(is_file($lookalike), 'Files that do not match the full random PDF name must be preserved.');
+            $assertTrue(is_file($foreignPlugin), 'Files from other applications must never be removed.');
             $assertTrue(is_dir($subdirectory), 'Directories must never be removed.');
             if ($hasSymlink) {
                 $assertTrue(is_link($symlink), 'Symlinks must never be removed by the cleanup pass.');
                 $assertTrue(is_file($outside), 'The target of a symlink must remain untouched.');
             }
         } finally {
-            foreach ([$directory . '/responsivas_oldpdf', $directory . '/responsivas_fresh', $directory . '/other-plugin_oldpdf', $directory . '/responsivas_link', $directory . '-outside-file'] as $file) {
+            foreach ([
+                $directory . '/responsivas_pdf_' . str_repeat('a', 32) . '.pdf',
+                $directory . '/responsivas_pdf_' . str_repeat('b', 32) . '.pdf',
+                $directory . '/responsivas_export.csv',
+                $directory . '/responsivas_pdf_export.pdf',
+                $directory . '/other-plugin_oldpdf',
+                $directory . '/responsivas_pdf_' . str_repeat('d', 32) . '.pdf',
+                $directory . '-outside-file',
+            ] as $file) {
                 if (is_file($file) || is_link($file)) {
                     unlink($file);
                 }
             }
-            if (is_dir($directory . '/responsivas_directory')) {
-                rmdir($directory . '/responsivas_directory');
+            $subdirectory = $directory . '/responsivas_pdf_' . str_repeat('c', 32) . '.pdf';
+            if (is_dir($subdirectory)) {
+                rmdir($subdirectory);
             }
             rmdir($directory);
         }

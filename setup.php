@@ -4,7 +4,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Responsivas\UserTab;
 
 if (!defined('GLPI_ROOT')) {
-   die('Direct access not allowed');
+   return;
 }
 
 /**
@@ -40,7 +40,8 @@ function plugin_init_responsivas(): void
 /**
  * Información del plugin
  */
-function plugin_version_responsivas() {
+/** @return array<string, mixed> */
+function plugin_version_responsivas(): array {
    return [
       'name'          => 'Responsivas',
       'version'       => PLUGIN_RESPONSIVAS_VERSION,
@@ -61,34 +62,34 @@ function plugin_version_responsivas() {
  * Verifica prerrequisitos antes de activar el plugin.
  * GLPI llama esta función automáticamente.
  */
-function plugin_responsivas_check_prerequisites() {
-
+function plugin_responsivas_check_prerequisites(): bool
+{
    // PHP minimum 8.2
    if (version_compare(PHP_VERSION, '8.2', '<')) {
-      echo '<div class="alert alert-danger">'
-         . sprintf(__('Responsivas requires PHP 8.2 or higher. Current version: %s', 'responsivas'), PHP_VERSION)
-         . '</div>';
+      $message = sprintf(
+         __('Responsivas requires PHP 8.2 or higher. Current version: %s', 'responsivas'),
+         PHP_VERSION
+      );
+      echo '<div class="alert alert-danger">' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
       return false;
    }
 
    // Required PHP extensions for image processing, localized dates and JSON.
    foreach (['fileinfo', 'gd', 'intl', 'json'] as $extension) {
       if (!extension_loaded($extension)) {
-         echo '<div class="alert alert-danger">'
-            . sprintf(
-               __('Responsivas requires the PHP extension %s.', 'responsivas'),
-               $extension
-            )
-            . '</div>';
+         $message = sprintf(
+            __('Responsivas requires the PHP extension %s.', 'responsivas'),
+            $extension
+         );
+         echo '<div class="alert alert-danger">' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
          return false;
       }
    }
 
    // TCPDF debe estar disponible (lo incluye GLPI en vendor)
    if (!class_exists('TCPDF') && !file_exists(GLPI_ROOT . '/vendor/tecnickcom/tcpdf/tcpdf.php')) {
-      echo '<div class="alert alert-danger">'
-         . __('Responsivas requires TCPDF, which must be available in the GLPI vendor directory.', 'responsivas')
-         . '</div>';
+      $message = __('Responsivas requires TCPDF, which must be available in the GLPI vendor directory.', 'responsivas');
+      echo '<div class="alert alert-danger">' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
       return false;
    }
 

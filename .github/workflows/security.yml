@@ -83,6 +83,7 @@ jobs:
           mkdir -p glpi/plugins/responsivas
           cp -a setup.php hook.php src templates locales assets glpi/plugins/responsivas/
           cp .github/phpstan-responsivas.neon glpi/phpstan-responsivas.neon
+          cp .github/phpstan-responsivas-glpi11.neon glpi/phpstan-responsivas-glpi11.neon
 
       - name: Verify installed GLPI PSR-4 namespace and class-to-file mapping
         run: |
@@ -173,14 +174,22 @@ jobs:
           echo "TwigCS baseline: $violations/$baseline pre-existing template findings; no increase detected."
       - name: PHPStan with GLPI extensions
         working-directory: glpi
+        env:
+          GLPI_MATRIX_VERSION: ${{ matrix.glpi }}
         run: |
+          configuration=phpstan-responsivas.neon
+          if [[ "$GLPI_MATRIX_VERSION" == "11.0" ]]; then
+            configuration=phpstan-responsivas-glpi11.neon
+          fi
+
           vendor/bin/phpstan analyse \
-            --configuration=phpstan-responsivas.neon \
+            --configuration="$configuration" \
             --no-progress \
             --error-format=table \
             --memory-limit=1G
 
       - name: Psalm security and taint analysis
+        if: always()
         working-directory: glpi
         run: |
           vendor/bin/psalm \

@@ -18,7 +18,7 @@ final class PreviewController extends AbstractController
     public function __invoke(Request $request): Response
     {
         \Session::checkLoginUser();
-        if (!\Session::haveRight('config', UPDATE)) {
+        if (!\Session::haveRight(\Config::$rightname, UPDATE)) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -65,18 +65,18 @@ final class PreviewController extends AbstractController
                 $result = PdfBuilder::buildPreview($type, $adminId, $config);
             }
         } catch (MissingEntityLocationException $e) {
-            \Session::addMessageAfterRedirect($e->getMessage(), false, WARNING);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, WARNING);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 Paths::routeUrl('config')
             );
         } catch (\RuntimeException $e) {
-            \Session::addMessageAfterRedirect($e->getMessage(), false, ERROR);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 Paths::routeUrl('config')
             );
         } catch (\Throwable $e) {
             \Toolbox::logInFile('responsivas', '[preview] ' . $e->getMessage() . "\n");
-            \Session::addMessageAfterRedirect(
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                 __('Error generating the preview. Check the GLPI error log for details.', 'responsivas'),
                 false,
                 ERROR

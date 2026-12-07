@@ -18,8 +18,8 @@ final class MailService
 
         \Session::checkLoginUser();
 
-        if (!\Session::haveRight('user', READ)) {
-            \Session::addMessageAfterRedirect(__('Access denied.', 'responsivas'), false, ERROR);
+        if (!\Session::haveRight(\User::$rightname, READ)) {
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('Access denied.', 'responsivas'), false, ERROR);
             return new RedirectResponse(rtrim($CFG_GLPI['root_doc'] ?? '', '/') . '/front/user.php');
         }
 
@@ -28,8 +28,8 @@ final class MailService
  * ============================ */
 if (($_POST['mode'] ?? '') === 'test') {
 
-   if (!\Session::haveRight('config', UPDATE)) {
-      \Session::addMessageAfterRedirect(__('Access denied.', 'responsivas'), false, ERROR);
+   if (!\Session::haveRight(\Config::$rightname, UPDATE)) {
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('Access denied.', 'responsivas'), false, ERROR);
       return new \Symfony\Component\HttpFoundation\RedirectResponse(Paths::routeUrl('config'));
    }
 
@@ -43,7 +43,7 @@ if (($_POST['mode'] ?? '') === 'test') {
    $test_email = trim($email_row['email'] ?? '');
 
    if (empty($test_email)) {
-      \Session::addMessageAfterRedirect(
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
          __('Your user does not have an email address registered in GLPI. Add it in your profile.', 'responsivas'),
          false, ERROR
       );
@@ -56,7 +56,7 @@ if (($_POST['mode'] ?? '') === 'test') {
    $email_footer_tpl  = trim($config['email_footer']  ?? '');
 
    if (empty($email_subject_tpl) || empty($email_body_tpl)) {
-      \Session::addMessageAfterRedirect(
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
          __('Incomplete email configuration. Configure the subject and body first.', 'responsivas'),
          false, ERROR
       );
@@ -116,19 +116,19 @@ HTML;
       $result = $mailer->send();
 
       if ($result) {
-         \Session::addMessageAfterRedirect(
+         \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             sprintf(__('Test email successfully sent to %s.', 'responsivas'), $test_email),
             false, INFO
          );
       } else {
-         \Session::addMessageAfterRedirect(
+         \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             __('The mail server rejected the sending.', 'responsivas'),
             false, ERROR
          );
       }
    } catch (\Throwable $e) {
       \Toolbox::logInFile('responsivas', '[test-mail] ' . $e->getMessage() . "\n");
-      \Session::addMessageAfterRedirect(
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
          __('Error sending email. Check the GLPI error log for details.', 'responsivas'),
          false, ERROR
       );
@@ -149,7 +149,7 @@ $redirect_user = static function (int $uid) use ($CFG_GLPI): \Symfony\Component\
 };
 
 if ($user_id <= 0) {
-   \Session::addMessageAfterRedirect(__('Invalid user.', 'responsivas'), false, ERROR);
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('Invalid user.', 'responsivas'), false, ERROR);
    return new \Symfony\Component\HttpFoundation\RedirectResponse($CFG_GLPI['root_doc'] . '/front/user.php');
 }
 
@@ -158,7 +158,7 @@ if ($user_id <= 0) {
  * ============================ */
 $user = new \User();
 if (!$user->getFromDB($user_id) || !$user->canView()) {
-   \Session::addMessageAfterRedirect(__('User not found.', 'responsivas'), false, ERROR);
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('User not found.', 'responsivas'), false, ERROR);
    return $redirect_user($user_id);
 }
 
@@ -170,7 +170,7 @@ $email_row  = $DB->request(['FROM' => 'glpi_useremails', 'WHERE' => ['users_id' 
 $user_email = trim($email_row['email'] ?? '');
 
 if (empty($user_email)) {
-   \Session::addMessageAfterRedirect(
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
       __('The user does not have a registered email address.', 'responsivas'),
       false,
       ERROR
@@ -188,7 +188,7 @@ $email_body_tpl    = trim($config['email_body']    ?? '');
 $email_footer_tpl  = trim($config['email_footer']  ?? '');
 
 if (empty($email_subject_tpl) || empty($email_body_tpl)) {
-   \Session::addMessageAfterRedirect(
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
       __('Incomplete email configuration. Configure the subject and body in the Email tab.', 'responsivas'),
       false,
       ERROR
@@ -229,7 +229,7 @@ $pdfs = Generator::generateSelected($user_id, [
 ]);
 
 if (empty($pdfs)) {
-   \Session::addMessageAfterRedirect(
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
       __('There are no responsibility documents to generate for this user.', 'responsivas'),
       false,
       WARNING
@@ -290,7 +290,7 @@ try {
    $result = $mailer->send();
 
    if ($result) {
-      \Session::addMessageAfterRedirect(
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
          sprintf(__('Email successfully sent to %s.', 'responsivas'), $user_email),
          false,
          INFO
@@ -311,7 +311,7 @@ try {
       );
 
    } else {
-      \Session::addMessageAfterRedirect(
+      \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
          sprintf(__('Error sending email: %s', 'responsivas'), __('The mail server rejected the sending.')),
          false,
          ERROR
@@ -319,10 +319,10 @@ try {
    }
 
 } catch (MissingEntityLocationException $e) {
-   \Session::addMessageAfterRedirect($e->getMessage(), false, WARNING);
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, WARNING);
 } catch (\Throwable $e) {
    \Toolbox::logInFile('responsivas', '[mail] ' . $e->getMessage() . "\n");
-   \Session::addMessageAfterRedirect(
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
       __('Error sending email. Check the GLPI error log for details.', 'responsivas'),
       false,
       ERROR

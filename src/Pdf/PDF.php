@@ -36,10 +36,13 @@ class PDF extends \TCPDF {
         // TCPDF 6.x (used by GLPI 11) has no such parent method; keep the
         // override inert there so the legacy image-loading behavior is
         // completely unchanged.
-        if (!method_exists(get_parent_class($this), 'fileAllowedPaths')) {
+        $parentClass = get_parent_class($this);
+        if (!is_string($parentClass) || !method_exists($parentClass, 'fileAllowedPaths')) {
             return [];
         }
 
+        // PHPStan's GLPI 11 stubs use TCPDF 6, which lacks the TCPDF 7 method.
+        // Runtime method_exists above keeps this parent call GLPI 12-only.
         $paths = parent::fileAllowedPaths();
 
         foreach ([Paths::pluginDir(), Paths::filesDir()] as $path) {
@@ -59,10 +62,11 @@ class PDF extends \TCPDF {
     public int    $watermark_opacity = 25;
 
     /** Set before creating a PDF instance to enable watermark on all pages */
-    public static $global_watermark      = false;
-    public static $global_watermark_text = 'PREVIEW';
+    public static bool $global_watermark = false;
+    public static string $global_watermark_text = 'PREVIEW';
 
-    protected array  $qr_per_page   = [];
+    /** @var array<int, string> */
+    protected array $qr_per_page = [];
     protected ?string $qr_default_url = null;
     protected string $font_size_key = 'pc_font_size';
     protected string $footer_prefix = 'pc';

@@ -155,10 +155,10 @@ class UserTab extends \CommonGLPI {
          // GLPI 11 consumes a normal CSRF token after each successful POST.
          // Use a dedicated one-time token per form so the user can generate
          // Computer, Printer, Phone and Email documents from the same tab.
-         'computer_csrf_token' => \Session::getNewCSRFToken(true),
-         'printer_csrf_token'  => \Session::getNewCSRFToken(true),
-         'phone_csrf_token'    => \Session::getNewCSRFToken(true),
-         'mail_csrf_token'     => \Session::getNewCSRFToken(true),
+         'computer_csrf_token' => Utils::csrfToken(true),
+         'printer_csrf_token'  => Utils::csrfToken(true),
+         'phone_csrf_token'    => Utils::csrfToken(true),
+         'mail_csrf_token'     => Utils::csrfToken(true),
          'last_updated'        => $dt->format('d/m/Y H:i'),
       ]);
    }

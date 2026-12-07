@@ -15,7 +15,7 @@ final class ResourceController extends AbstractController
     public function logo(Request $request): Response
     {
         \Session::checkLoginUser();
-        \Session::checkRight('config', UPDATE);
+        \Session::checkRight(\Config::$rightname, UPDATE);
 
         $path = Paths::logoPath();
         if (!is_file($path) || !is_readable($path)) {

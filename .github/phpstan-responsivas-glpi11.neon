@@ -1,0 +1,12 @@
+includes:
+    - phpstan-responsivas.neon
+
+parameters:
+    # GLPI 11 bundles TCPDF 6, which does not declare the TCPDF 7 method.
+    # PDF::fileAllowedPaths() calls the parent only after a runtime method_exists guard.
+    # This one known parent-method gap is specific to the GLPI 11 analysis stubs.
+    ignoreErrors:
+        -
+            identifier: staticMethod.notFound
+            path: plugins/responsivas/src/Pdf/PDF.php
+            count: 1

@@ -108,7 +108,7 @@ final class PdfBuilderTest extends TestCase
 
         $rows = $this->invokePrivate(
             'filterViewableRows',
-            [CommonDBTM::class, [['id' => 41], ['id' => 42], ['id' => 0]]]
+            [\Computer::class, [['id' => 41], ['id' => 42], ['id' => 0]]]
         );
 
         self::assertSame(
