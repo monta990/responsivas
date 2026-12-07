@@ -125,11 +125,39 @@ jobs:
           grep -qx 'responsivas/locales/es_MX.mo' "$archive_listing"
           grep -qx 'responsivas/assets/schematics/computer_general.png' "$archive_listing"
 
-      - name: Upload validated installation ZIP
+      - name: Stage final installable ZIP with canonical filename
+        if: matrix.php == '8.3' && !matrix.experimental
+        run: |
+          set -euo pipefail
+          version="$(sed -nE "s/^[[:space:]]*define\\('PLUGIN_RESPONSIVAS_VERSION',[[:space:]]*'([^']+)'\\);/\\1/p" setup.php)"
+          test -n "$version"
+          source_archive="$RUNNER_TEMP/responsivas-dist/responsivas-$version.zip"
+          final_dir="$RUNNER_TEMP/final-artifact"
+          final_archive="$final_dir/responsivas-$version.zip"
+          mkdir -p "$final_dir"
+          test -f "$source_archive"
+          cp "$source_archive" "$final_archive"
+          cmp --silent "$source_archive" "$final_archive"
+          sha256sum "$final_archive" > "$final_archive.sha256"
+          unzip -tq "$final_archive"
+          listing="$RUNNER_TEMP/final-archive-list.txt"
+          unzip -Z1 "$final_archive" > "$listing"
+          grep -qx 'responsivas/setup.php' "$listing"
+          grep -qx 'responsivas/plugin.xml' "$listing"
+          if grep -Eq '\\.zip "$listing"; then
+            echo "Nested ZIP detected in final installation archive." >&2
+            exit 1
+          fi
+          echo "Final installable artifact: $final_archive"
+          ls -l "$final_dir"
+
+      - name: Upload final installable ZIP and checksum
         if: matrix.php == '8.3' && !matrix.experimental
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: responsivas-${{ github.sha }}-validated-zip
-          path: ${{ runner.temp }}/responsivas-dist/responsivas-*.zip
+          name: responsivas-installable
+          path: |
+            ${{ runner.temp }}/final-artifact/responsivas-*.zip
+            ${{ runner.temp }}/final-artifact/responsivas-*.zip.sha256
           if-no-files-found: error
           retention-days: 14
