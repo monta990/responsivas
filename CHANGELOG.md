@@ -1,3 +1,9 @@
+All notable changes to this project are documented in this file.
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+Versioning follows [Semantic Versioning](https://semver.org/).
+
 ## [1.6.8] — 2026-12-06
 
 ### Fixed
@@ -22,12 +28,6 @@
 - GLPI 11 and GLPI 12 compatibility declarations are unchanged.
 - PHP minimums remain unchanged.
 - Configuration schema version remains `1` intentionally. Existing user-defined documents, company information, currency, footer values, witness IDs and logo are preserved when the stored schema version is `1`. Configurations without a stored schema version or with version `0` follow the migration policy and reset fields marked `reset`; back up custom templates before updating those legacy configurations.
-
-All notable changes to this project are documented in this file.
-
-Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-
-Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [1.6.7] — 2026-11-11
 
