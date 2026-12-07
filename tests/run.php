@@ -264,40 +264,99 @@ $tests = [
     },
 
 
-    'Temporary PDF files use a private directory and unguessable names' => static function () use ($assertTrue): void {
-        $path = PdfTempFileManager::createTemporaryPdf();
+    'Temporary PDF files use a private directory, exclusive descriptor and unguessable names' => static function () use ($assertTrue, $assertSame): void {
+        $temporary = PdfTempFileManager::createTemporaryPdf();
+        $path = $temporary['path'];
+        $handle = $temporary['handle'];
         $directory = dirname($path);
+        $content = "%PDF-1.7\nResponsivas temporary file test\n";
 
         try {
+            $assertTrue(is_resource($handle), 'Temporary PDF must remain open for descriptor-based writing.');
+            $assertTrue(PdfTempFileManager::writeTemporaryPdf($handle, $content), 'PDF content must be written through the original exclusive descriptor.');
+            $closed = fclose($handle);
+            $handle = null;
+            $assertTrue($closed, 'Temporary PDF descriptor must close successfully.');
+
             $resolvedDirectory = realpath($directory);
-            $resolvedTempRoot = realpath(sys_get_temp_dir());
-            $assertTrue(is_file($path), 'Temporary PDF placeholder must exist before content is written.');
+            $resolvedStorageRoot = realpath(dirname($directory));
+            $assertTrue(is_file($path), 'Temporary PDF must exist after its descriptor is closed.');
             $assertTrue(
                 $resolvedDirectory !== false
-                && $resolvedTempRoot !== false
-                && dirname($resolvedDirectory) === $resolvedTempRoot,
-                'Temporary PDF must be stored in a dedicated directory below the system temp root.'
+                && $resolvedStorageRoot !== false
+                && dirname($resolvedDirectory) === $resolvedStorageRoot,
+                'Temporary PDF must be stored in a dedicated directory below the verified account-scoped temp root.'
             );
             $assertTrue(
-                preg_match('/^responsivas_pdf_[a-f0-9]{32}\\.pdf$/D', basename($path)) === 1,
+                preg_match('/^responsivas_pdf_[a-f0-9]{32}\.pdf$/D', basename($path)) === 1,
                 'Temporary PDF name must contain a 128-bit random identifier.'
             );
+            $assertTrue(PdfTempFileManager::isManagedTemporaryPdf($path), 'Only a verified file in the private directory may be served.');
+            $assertSame($content, file_get_contents($path), 'Descriptor-based writing must persist the complete PDF bytes.');
 
-            $directoryPermissions = fileperms($directory);
-            $filePermissions = fileperms($path);
-            $assertTrue(
-                $directoryPermissions !== false && ($directoryPermissions & 0777) === 0700,
-                'Temporary PDF directory must have private permissions.'
+            if (DIRECTORY_SEPARATOR !== '\\') {
+                $directoryPermissions = fileperms($directory);
+                $filePermissions = fileperms($path);
+                $assertTrue(
+                    $directoryPermissions !== false && ($directoryPermissions & 0777) === 0700,
+                    'Temporary PDF directory must have private permissions.'
+                );
+                $assertTrue(
+                    $filePermissions !== false && ($filePermissions & 0777) === 0600,
+                    'Temporary PDF file must have private permissions.'
+                );
+            }
+        } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            PdfTempFileManager::deleteTemporaryPdf($path);
+            @rmdir($directory);
+        }
+    },
+
+    'Temporary PDF storage rejects symlink and non-private directory candidates' => static function () use ($assertFalse, $private): void {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+
+        $temporaryRoot = realpath(sys_get_temp_dir());
+        if ($temporaryRoot === false) {
+            throw new RuntimeException('Could not resolve the system temporary directory.');
+        }
+
+        $target = $temporaryRoot . '/responsivas-security-target-' . bin2hex(random_bytes(5));
+        $link = $temporaryRoot . '/responsivas-security-link-' . bin2hex(random_bytes(5));
+        $unsafeMode = $temporaryRoot . '/responsivas-security-mode-' . bin2hex(random_bytes(5));
+
+        if (!mkdir($target, 0700) || !mkdir($unsafeMode, 0755)) {
+            throw new RuntimeException('Could not create temporary security-test directories.');
+        }
+        if (!@chmod($unsafeMode, 0755)) {
+            @rmdir($target);
+            @rmdir($unsafeMode);
+            throw new RuntimeException('Could not set the unsafe permission fixture.');
+        }
+
+        try {
+            if (!symlink($target, $link)) {
+                throw new RuntimeException('Could not create the temporary symlink security fixture.');
+            }
+
+            $assertFalse(
+                $private(PdfTempFileManager::class, 'isPrivateDirectorySafe', [$link]),
+                'A pre-created symbolic-link directory must never be accepted as private storage.'
             );
-            $assertTrue(
-                $filePermissions !== false && ($filePermissions & 0777) === 0600,
-                'Temporary PDF file must have private permissions.'
+            $assertFalse(
+                $private(PdfTempFileManager::class, 'isPrivateDirectorySafe', [$unsafeMode]),
+                'A directory with permissions broader than 0700 must never be accepted as private storage.'
             );
         } finally {
-            if (is_file($path)) {
-                unlink($path);
+            if (is_link($link)) {
+                unlink($link);
             }
-            @rmdir($directory);
+            @rmdir($target);
+            @rmdir($unsafeMode);
         }
     },
 

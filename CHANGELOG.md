@@ -10,6 +10,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 - **Neutral first-install configuration** — Removed the previous vendor name, assumed GLPI user IDs, organization-specific document identifiers/revision dates, fixed currency symbol and fixed replacement amount from defaults. New installs now start with editable, neutral operational wording. Existing saved settings and templates are preserved when `config_schema_version` is `1`; configurations without a stored schema version or with version `0` reset fields marked `reset`, including templates such as the document title, to their defaults. Back up custom templates before updating those legacy configurations.
 - **Phone and asset document wording** — Replaced default clauses that embedded fixed liability, replacement and service-life terms with neutral delivery/return records and a clear administrator review requirement. Fallback PDF wording no longer assumes a 24-month service life.
+- **Temporary PDF storage hardening** — Require the per-installation directory to be a real directory owned by the PHP process with POSIX mode `0700`; unsafe or foreign pre-created paths fail closed. On Windows, use the configured temp root when it is inside the service account's profile; otherwise fall back to `LOCALAPPDATA` or `USERPROFILE\\AppData\\Local` so the directory inherits account-scoped NTFS ACLs. Temporary PDFs are created exclusively, written through the original open descriptor, verified as regular owned files with mode `0600` on POSIX, and revalidated before serving or deleting. The cleanup pass removes only stale, correctly named regular PDFs from the verified private directory.
 - **Orphaned temporary PDF files** — Added a conservative cleanup pass for direct regular files using the plugin-specific `responsivas_` prefix older than one hour. Symlinks, directories, recent files and unrelated filenames are left untouched. The existing five-minute session-bound download ticket flow is unchanged.
 - **Date test portability** — The CLI date test now verifies the localized output when PHP `intl` is available and the documented `N/A` fallback when it is not.
 - **Phone purchase-record fallback** — The default phone clause now labels the purchase date, invoice and supplier separately instead of retaining a duration fragment.
@@ -19,7 +20,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **PHP CI matrix** — PHP 8.6 is now a required blocking target; PHP 8.7 remains experimental/non-blocking.
+- **PHP CI matrix** — PHP 8.6 is a required blocking target; PHP 8.7 runs as an experimental, non-blocking target.
 - **Release packaging** — Added a release-published workflow that builds the install ZIP with the production allow-list and uploads the ZIP plus SHA-256 checksum directly to the GitHub Release. The uploaded release asset is not a ZIP containing another ZIP.
 - **Documentation** — Added a default-template/legal-review notice, updated version/test references and added deployment handoff notes.
 

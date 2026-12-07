@@ -37,6 +37,8 @@ jobs:
             experimental: false
           - php: "8.6"
             experimental: false
+          - php: "8.7"
+            experimental: true
     continue-on-error: ${{ matrix.experimental }}
     name: PHP ${{ matrix.php }} full CLI validation
 
