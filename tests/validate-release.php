@@ -216,7 +216,11 @@ $expect(str_contains($mailController, "\$request->isMethod('POST')"), 'Mail endp
 $expect(str_contains($resourceSource, 'Session::checkRight(\\Config::$rightname, UPDATE)'), 'Institutional logo resource must be protected by config permissions.');
 $expect(str_contains($pdfBuilder, '->canView()') && str_contains($pdfBuilder, 'haveAccessToEntity'), 'PDF asset queries must enforce item and entity visibility.');
 $expect(str_contains($pdfSource, 'random_bytes(32)'), 'PDF download tickets must use cryptographically strong tokens.');
-$expect(str_contains($pdfSource, 'expires') && str_contains($pdfSource, 'is_file($path)'), 'PDF tickets must be time-limited and tied to an existing file.');
+$expect(
+    str_contains($pdfSource, 'expires')
+    && str_contains($pdfSource, 'PdfTempFileManager::isManagedTemporaryPdf($path)'),
+    'PDF tickets must be time-limited and serve only verified managed temporary files.'
+);
 $expect(str_contains($pdfSource, 'X-Content-Type-Options'), 'PDF responses must set nosniff.');
 $expect(str_contains($pdfSource, 'PdfTempFileManager::cleanupStaleFiles()'), 'PDF generation must clean orphaned files created by the plugin.');
 $tempFileManagerSource = $read('src/Service/PdfTempFileManager.php');
@@ -226,8 +230,22 @@ $expect(
     'Temporary PDF cleanup must use the strict plugin-owned random PDF filename pattern.'
 );
 $expect(
-    str_contains($tempFileManagerSource, 'createTemporaryPdf()'),
-    'PDF generation must create files in the private Responsivas temporary directory.'
+    str_contains($tempFileManagerSource, 'createTemporaryPdf()')
+    && str_contains($tempFileManagerSource, 'isPrivateDirectorySafe')
+    && str_contains($tempFileManagerSource, 'currentOwnerId')
+    && str_contains($tempFileManagerSource, '0700'),
+    'PDF generation must fail closed unless its temporary directory is private and owned by the PHP process.'
+);
+$expect(
+    str_contains($tempFileManagerSource, "fopen(\$path, 'x+b')")
+    && str_contains($tempFileManagerSource, 'writeTemporaryPdf')
+    && str_contains($tempFileManagerSource, '@fstat($handle)'),
+    'Temporary PDFs must be created exclusively and written through the original verified file descriptor.'
+);
+$expect(
+    str_contains($pdfSource, 'PdfTempFileManager::writeTemporaryPdf($tempHandle, $content)')
+    && str_contains($pdfSource, 'PdfTempFileManager::isManagedTemporaryPdf($path)'),
+    'PDF generation and serving must use the verified temporary-file manager.'
 );
 $expect(str_contains($configSource, 'exportableKeys()'), 'Configuration export/import must use an explicit allow-list.');
 $expect(str_contains($configSource, 'base64_decode((string)$data[\'logo\'][\'data\'], true)'), 'Logo imports must use strict Base64 decoding.');

@@ -50,15 +50,18 @@ final class PdfController extends AbstractController
         $record = $tokens[$token];
         if (($record['expires'] ?? 0) < time()) {
             unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
-            if (!empty($record['path']) && is_file($record['path'])) {
-                @unlink($record['path']);
-            }
+            PdfTempFileManager::deleteTemporaryPdf((string)($record['path'] ?? ''));
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
         $path = (string)($record['path'] ?? '');
         $storedFilename = (string)($record['filename'] ?? '');
-        if ($path === '' || $storedFilename === '' || $filename !== $storedFilename || !is_file($path)) {
+        if (
+            $path === ''
+            || $storedFilename === ''
+            || $filename !== $storedFilename
+            || !PdfTempFileManager::isManagedTemporaryPdf($path)
+        ) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -91,8 +94,8 @@ final class PdfController extends AbstractController
             }
 
             $path = (string)($record['path'] ?? '');
-            if ($path !== '' && is_file($path)) {
-                @unlink($path);
+            if ($path !== '') {
+                PdfTempFileManager::deleteTemporaryPdf($path);
             }
             unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
         }
@@ -148,7 +151,9 @@ final class PdfController extends AbstractController
         PdfTempFileManager::cleanupStaleFiles();
 
         $filename = $result['filename'];
-        $tempFile = PdfTempFileManager::createTemporaryPdf();
+        $temporaryPdf = PdfTempFileManager::createTemporaryPdf();
+        $tempFile = $temporaryPdf['path'];
+        $tempHandle = $temporaryPdf['handle'];
 
         try {
             // Generate the PDF in memory first. TCPDF 7.0.x before 7.0.10 had a
@@ -160,16 +165,26 @@ final class PdfController extends AbstractController
                 throw new \RuntimeException(__('Could not generate the PDF.', 'responsivas'));
             }
 
-            if (file_put_contents($tempFile, $content, LOCK_EX) === false) {
+            if (!PdfTempFileManager::writeTemporaryPdf($tempHandle, $content)) {
                 throw new \RuntimeException(__('Could not save the generated PDF.', 'responsivas'));
             }
+
+            $closed = @fclose($tempHandle);
+            $tempHandle = null;
+            if (!$closed) {
+                throw new \RuntimeException(__('Could not close the generated PDF.', 'responsivas'));
+            }
         } catch (\Throwable $e) {
-            @unlink($tempFile);
+            if (is_resource($tempHandle)) {
+                @fclose($tempHandle);
+            }
+            PdfTempFileManager::deleteTemporaryPdf($tempFile);
             throw new \RuntimeException(__('Could not generate the PDF.', 'responsivas'), 0, $e);
         }
 
-        if (!is_file($tempFile) || filesize($tempFile) <= 0) {
-            @unlink($tempFile);
+        clearstatcache(true, $tempFile);
+        if (!PdfTempFileManager::isManagedTemporaryPdf($tempFile) || (filesize($tempFile) ?: 0) <= 0) {
+            PdfTempFileManager::deleteTemporaryPdf($tempFile);
             throw new \RuntimeException(__('Could not generate the PDF.', 'responsivas'));
         }
 

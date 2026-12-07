@@ -14,8 +14,9 @@
 1. First-install defaults are now organization-neutral: no vendor/company default, fixed internal codes, revision dates, preselected GLPI users, or fixed currency.
 2. Default computer, printer and phone text is a neutral operational record. It does not impose a fixed service life, replacement price or prewritten liability consequence. The README instructs administrators to have binding wording reviewed before use.
 3. Existing installations retain their saved configuration. `company_name`, customized templates, witness/reference IDs, currency, footers, toggles and logo are not overwritten; no schema bump was made.
-4. A conservative orphan-PDF cleanup removes only direct regular files with the dedicated `responsivas_` prefix when older than one hour. It skips symlinks, directories and recent/unrelated files.
-5. PHP 8.6 is required in CI; PHP 8.7 remains experimental.
+4. Temporary PDF storage fails closed unless the per-installation directory is a real directory owned by the PHP process with POSIX mode `0700`. On Windows, the manager uses the configured temp root when it is inside the service account's profile; otherwise it falls back to `LOCALAPPDATA` or `USERPROFILE\\AppData\\Local` so storage inherits account-scoped NTFS ACLs. PDFs are created exclusively, written through the original open descriptor, verified as owned regular files with mode `0600` on POSIX, and revalidated before serving or deleting.
+5. Orphan cleanup removes only stale, correctly named regular PDFs in the verified private directory; it skips symlinks, directories and unrelated files.
+6. PHP 8.6 is required in CI; PHP 8.7 runs experimentally without blocking CI.
 6. Release publication workflow builds and uploads `responsivas-<version>.zip` and its SHA-256 checksum directly to the published GitHub Release.
 
 ## Files changed
@@ -24,8 +25,8 @@
 - `hook.php`: neutral first-install schema defaults, keep policy preserved.
 - `src/Pdf/PdfBuilder.php`: neutral currency/service-life fallbacks and demo output.
 - `src/Service/ConfigService.php`, `templates/config/tab_general.html.twig`: empty currency default.
-- `src/Service/PdfTempFileManager.php`: safe stale temporary file cleanup.
-- `src/Controller/PdfController.php`: invoke cleanup during PDF generation.
+- `src/Service/PdfTempFileManager.php`: private temporary-directory enforcement, exclusive descriptor-based file creation/writes, ownership validation and stale-file cleanup.
+- `src/Controller/PdfController.php`: descriptor-based PDF writes and managed-path validation before serving or deleting temporary PDFs.
 - `tests/run.php`, `tests/bootstrap.php`, `tests/test-upgrade-preservation.php`: regression coverage.
 - `.github/workflows/cli-tests.yml`: PHP 8.6 required, PHP 8.7 experimental.
 - `.github/workflows/release.yml`: direct release asset packaging and checksum.
