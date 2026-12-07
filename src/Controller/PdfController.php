@@ -49,8 +49,11 @@ final class PdfController extends AbstractController
 
         $record = $tokens[$token];
         if (($record['expires'] ?? 0) < time()) {
-            unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
-            PdfTempFileManager::deleteTemporaryPdf((string)($record['path'] ?? ''));
+            $path = (string)($record['path'] ?? '');
+            if (PdfTempFileManager::deleteTicketFile($path)) {
+                unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
+            }
+
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -94,10 +97,9 @@ final class PdfController extends AbstractController
             }
 
             $path = (string)($record['path'] ?? '');
-            if ($path !== '') {
-                PdfTempFileManager::deleteTemporaryPdf($path);
+            if (PdfTempFileManager::deleteTicketFile($path)) {
+                unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
             }
-            unset($_SESSION['plugin_responsivas_pdf_tokens'][$token]);
         }
     }
 

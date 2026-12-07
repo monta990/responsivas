@@ -20,6 +20,34 @@ namespace Glpi {
     }
 }
 
+namespace Glpi\Controller {
+    if (!class_exists(AbstractController::class, false)) {
+        class AbstractController
+        {
+        }
+    }
+}
+
+namespace Glpi\Exception\Http {
+    if (!class_exists(AccessDeniedHttpException::class, false)) {
+        class AccessDeniedHttpException extends \RuntimeException
+        {
+        }
+    }
+}
+
+namespace Symfony\Component\Routing\Attribute {
+    if (!class_exists(Route::class, false)) {
+        #[\Attribute(\Attribute::TARGET_METHOD)]
+        final class Route
+        {
+            public function __construct(string $path, mixed ...$options)
+            {
+            }
+        }
+    }
+}
+
 namespace {
     if (!function_exists('__')) {
         function __(string $message, ?string $domain = null): string
@@ -74,12 +102,29 @@ namespace {
         }
     }
 
+    if (!class_exists(User::class, false)) {
+        class User extends CommonDBTM
+        {
+            public static string $rightname = 'user';
+        }
+    }
+
     if (!class_exists(Session::class, false)) {
         final class Session
         {
             public static int $activeEntity = 1;
             public static array $allowedEntities = [1];
             public static array $messages = [];
+            public static bool $readAllowed = true;
+
+            public static function checkLoginUser(): void
+            {
+            }
+
+            public static function haveRight(mixed $rightName, int $right): bool
+            {
+                return self::$readAllowed;
+            }
 
             public static function addMessageAfterRedirect(string $message, bool $force = false, int $type = 0): void
             {
@@ -98,6 +143,9 @@ namespace {
         }
     }
 
+    if (!defined('READ')) {
+        define('READ', 1);
+    }
     if (!defined('INFO')) {
         define('INFO', 1);
     }
@@ -128,14 +176,59 @@ namespace {
 
 
 namespace Symfony\Component\HttpFoundation {
+    if (!class_exists(HeaderBag::class, false)) {
+        final class HeaderBag
+        {
+            private array $values = [];
+
+            public function set(string $key, string $value): void
+            {
+                $this->values[strtolower($key)] = $value;
+            }
+
+            public function get(string $key, mixed $default = null): mixed
+            {
+                return $this->values[strtolower($key)] ?? $default;
+            }
+        }
+    }
+
     if (!class_exists(Response::class, false)) {
         class Response
         {
+            public mixed $headers = [];
+
             public function __construct(
                 public string $content = '',
                 public int $statusCode = 200,
-                public array $headers = []
+                mixed $headers = []
             ) {
+                $this->headers = $headers;
+            }
+        }
+    }
+
+    if (!class_exists(Request::class, false)) {
+        class Request
+        {
+        }
+    }
+
+    if (!class_exists(BinaryFileResponse::class, false)) {
+        class BinaryFileResponse extends Response
+        {
+            public function __construct(public string $file)
+            {
+                parent::__construct('', 200, new HeaderBag());
+            }
+
+            public function setContentDisposition(string $disposition, string $filename): void
+            {
+            }
+
+            public function getFile(): string
+            {
+                return $this->file;
             }
         }
     }

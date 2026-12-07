@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/bootstrap.php';
+
 /**
  * Validate release metadata, expected production layout, route contracts,
  * security-sensitive implementation guards, translations and image assets.
@@ -27,6 +29,120 @@ $expect = static function (bool $condition, string $message) use (&$errors, &$ch
         $errors[] = $message;
     }
 };
+
+$routeTest = static function () use ($expect): void {
+    if (DIRECTORY_SEPARATOR === '\\' && getenv('RESPONSIVAS_PRIVATE_TEMP_DIR_ACL_VERIFIED') !== '1') {
+        $expect(true, 'Windows route test skipped until the private PDF directory is provisioned.');
+        return;
+    }
+
+    $controller = (new ReflectionClass(\GlpiPlugin\Responsivas\Controller\PdfController::class))
+        ->newInstanceWithoutConstructor();
+    $createdFiles = [];
+
+    $makeManagedPdf = static function () use (&$createdFiles): string {
+        $temporary = \GlpiPlugin\Responsivas\Service\PdfTempFileManager::createTemporaryPdf();
+        $path = $temporary['path'];
+        if (!\GlpiPlugin\Responsivas\Service\PdfTempFileManager::writeTemporaryPdf(
+            $temporary['handle'],
+            "%PDF-1.7\nroute integration test\n"
+        )) {
+            fclose($temporary['handle']);
+            throw new RuntimeException('Could not write the route-test PDF fixture.');
+        }
+        fclose($temporary['handle']);
+        $createdFiles[] = $path;
+        return $path;
+    };
+
+    try {
+        $expiredPath = $makeManagedPdf();
+        $expiredToken = str_repeat('a', 64);
+        $expiredFilename = 'expired-route-test.pdf';
+        $_SESSION['plugin_responsivas_pdf_tokens'] = [
+            $expiredToken => [
+                'path' => $expiredPath,
+                'filename' => $expiredFilename,
+                'expires' => time() - 1,
+            ],
+        ];
+
+        $expiredDenied = false;
+        try {
+            $controller->file($expiredToken, $expiredFilename);
+        } catch (\Glpi\Exception\Http\AccessDeniedHttpException) {
+            $expiredDenied = true;
+        }
+        $expect($expiredDenied, 'The PDF GET route must deny an expired ticket with a valid managed PDF.');
+        $expect(!file_exists($expiredPath), 'The expired managed PDF must be removed from its verified private directory.');
+        $expect(
+            !isset($_SESSION['plugin_responsivas_pdf_tokens'][$expiredToken]),
+            'A successfully retired expired managed ticket must be removed from the session.'
+        );
+
+        $activePath = $makeManagedPdf();
+        $activeToken = str_repeat('b', 64);
+        $activeFilename = 'active-route-test.pdf';
+        $_SESSION['plugin_responsivas_pdf_tokens'] = [
+            $activeToken => [
+                'path' => $activePath,
+                'filename' => $activeFilename,
+                'expires' => time() + 300,
+            ],
+        ];
+        $response = $controller->file($activeToken, $activeFilename);
+        $expect(
+            $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse
+                && $response->getFile() === $activePath,
+            'The PDF GET route must serve the otherwise-identical unexpired managed ticket.'
+        );
+        $expect(
+            $response->headers->get('Content-Type') === 'application/pdf',
+            'The PDF GET route must retain its PDF content type.'
+        );
+
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $legacyPath = tempnam(sys_get_temp_dir(), 'responsivas_');
+            if (!is_string($legacyPath)) {
+                throw new RuntimeException('Could not create a legacy 1.6.7 PDF fixture.');
+            }
+            $createdFiles[] = $legacyPath;
+            file_put_contents($legacyPath, "%PDF-1.4\nlegacy route ticket\n");
+            $legacyToken = str_repeat('c', 64);
+            $_SESSION['plugin_responsivas_pdf_tokens'] = [
+                $legacyToken => [
+                    'path' => $legacyPath,
+                    'filename' => 'legacy-route-test.pdf',
+                    'expires' => time() - 1,
+                ],
+            ];
+            $legacyDenied = false;
+            try {
+                $controller->file($legacyToken, 'legacy-route-test.pdf');
+            } catch (\Glpi\Exception\Http\AccessDeniedHttpException) {
+                $legacyDenied = true;
+            }
+            $expect($legacyDenied, 'Expired legacy 1.6.7 tickets must remain inaccessible.');
+            $expect(!file_exists($legacyPath), 'A verified session-recorded legacy PDF must be retired.');
+            $expect(
+                !isset($_SESSION['plugin_responsivas_pdf_tokens'][$legacyToken]),
+                'A successfully retired legacy ticket must be removed from the session.'
+            );
+        }
+    } catch (\Throwable $error) {
+        $expect(false, 'PDF route integration test failed: ' . $error->getMessage());
+    } finally {
+        foreach ($createdFiles as $path) {
+            if (\GlpiPlugin\Responsivas\Service\PdfTempFileManager::isManagedTemporaryPdf($path)) {
+                \GlpiPlugin\Responsivas\Service\PdfTempFileManager::deleteTemporaryPdf($path);
+            } elseif (is_file($path) && !is_link($path)) {
+                @unlink($path);
+            }
+        }
+        $_SESSION['plugin_responsivas_pdf_tokens'] = [];
+    }
+};
+$routeTest();
 
 $setup = $read('setup.php');
 $hook = $read('hook.php');
@@ -232,9 +348,19 @@ $expect(
 $expect(
     str_contains($tempFileManagerSource, 'createTemporaryPdf()')
     && str_contains($tempFileManagerSource, 'isPrivateDirectorySafe')
-    && str_contains($tempFileManagerSource, 'currentOwnerId')
+    && str_contains($tempFileManagerSource, 'isTrustedPosixDirectoryChain')
+    && str_contains($tempFileManagerSource, '$processOwnerId')
+    && str_contains($tempFileManagerSource, '$isProcessOwned')
+    && str_contains($tempFileManagerSource, 'configuredWindowsPrivateRoot')
+    && str_contains($tempFileManagerSource, 'RESPONSIVAS_PRIVATE_TEMP_DIR_ACL_VERIFIED')
     && str_contains($tempFileManagerSource, '0700'),
-    'PDF generation must fail closed unless its temporary directory is private and owned by the PHP process.'
+    'PDF generation must validate protected POSIX ancestors and require an explicitly provisioned Windows ACL.'
+);
+$expect(
+    str_contains($tempFileManagerSource, 'LEGACY_FILE_PATTERN')
+    && str_contains($tempFileManagerSource, 'isLegacyTemporaryPdf')
+    && str_contains($pdfSource, 'PdfTempFileManager::deleteTicketFile($path)'),
+    'Expired session tickets must retire only individually verified legacy 1.6.7 PDF paths.'
 );
 $expect(
     str_contains($tempFileManagerSource, "fopen(\$path, 'x+b')")
@@ -254,7 +380,27 @@ $expect(str_contains($pdfBase, 'getAutoPageBreak()') && str_contains($pdfBase, '
 $expect(str_contains($pdfSource, 'Output($filename, \'S\')'), 'PDF generation must use in-memory output for GLPI 11/12 compatibility.');
 $pcPreviewStart = strpos($pdfBuilder, 'if ($type === \'pc\') {');
 $pcPreviewCurrency = $pcPreviewStart === false ? false : strpos($pdfBuilder, '$currency = !empty($config[\'currency\'])', $pcPreviewStart);
-$expect($pcPreviewCurrency !== false, 'Computer preview must initialize the optional currency before using it.');
+$pcVarsStart = $pcPreviewStart === false ? false : strpos($pdfBuilder, '$pc_vars = [', $pcPreviewStart);
+$pcPriceStart = $pcVarsStart === false ? false : strpos($pdfBuilder, "'{precio}' =>", $pcVarsStart);
+$pcInvoiceVarsStart = $pcVarsStart === false ? false : strpos($pdfBuilder, '$pc_vu_demo_vars = [', $pcVarsStart);
+$pcInvoicePriceStart = $pcInvoiceVarsStart === false ? false : strpos($pdfBuilder, "'{precio}'       =>", $pcInvoiceVarsStart);
+$expect(
+    $pcPreviewCurrency !== false
+        && $pcVarsStart !== false
+        && $pcPriceStart !== false
+        && $pcInvoicePriceStart !== false
+        && $pcPreviewCurrency < $pcVarsStart
+        && $pcPreviewCurrency < $pcPriceStart
+        && $pcPreviewCurrency < $pcInvoicePriceStart,
+    'Computer preview must initialize currency before both price substitutions.'
+);
+$pcPreviewPriceEscaped = str_contains($pdfBuilder, "'{precio}' => Utils::escape(trim(\$currency . ' 15,000.00'))");
+$pcInvoicePriceEscaped = str_contains($pdfBuilder, "'{precio}'       => Utils::escape(trim(\$currency . ' 15,000.00'))");
+$phonePreviewPriceEscaped = str_contains($pdfBuilder, "'{precio}'        => Utils::escape(trim(\$currency . ' 7,500.00'))");
+$expect(
+    $pcPreviewPriceEscaped && $pcInvoicePriceEscaped && $phonePreviewPriceEscaped,
+    'Each Computer, Computer invoice-clause and Phone demo price substitution must escape currency before PDF HTML rendering.'
+);
 $expect(str_contains($read('src/Service/PdfTempFileManager.php'), 'STALE_AFTER_SECONDS = 3600'), 'Orphaned PDF cleanup must retain its documented one-hour grace period.');
 
 $pageTemplate = $read('templates/config/page.html.twig');

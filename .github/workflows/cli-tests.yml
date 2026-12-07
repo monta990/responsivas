@@ -194,7 +194,7 @@ jobs:
             printf '%s\n' "- [Download responsivas-$version.zip]($ZIP_URL)"
             printf '%s\n' "- [Download SHA-256 checksum](${CHECKSUM_URL})"
             printf '\n'
-            printf '%s\n' "- **SHA-256:** `$sha256`"
+            printf -- '- **SHA-256:** `%s`\n' "$sha256"
             printf '%s\n' '- **Packaging:** direct file upload; no ZIP wrapper or nested ZIP'
             printf '%s\n' '- **Retention:** 90 days'
           } >> "$GITHUB_STEP_SUMMARY"

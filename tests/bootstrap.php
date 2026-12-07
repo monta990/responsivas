@@ -21,3 +21,4 @@ require_once $pluginRoot . '/src/Utils.php';
 require_once $pluginRoot . '/src/Exception/MissingEntityLocationException.php';
 require_once $pluginRoot . '/src/Pdf/PdfBuilder.php';
 require_once $pluginRoot . '/src/Service/ConfigService.php';
+require_once $pluginRoot . '/src/Controller/PdfController.php';

@@ -315,7 +315,7 @@ $tests = [
         }
     },
 
-    'Temporary PDF storage rejects symlink and non-private directory candidates' => static function () use ($assertFalse, $private): void {
+    'Temporary PDF storage rejects symlink and non-private directory candidates' => static function () use ($assertFalse, $assertTrue, $private): void {
         if (DIRECTORY_SEPARATOR === '\\') {
             return;
         }
@@ -328,14 +328,16 @@ $tests = [
         $target = $temporaryRoot . '/responsivas-security-target-' . bin2hex(random_bytes(5));
         $link = $temporaryRoot . '/responsivas-security-link-' . bin2hex(random_bytes(5));
         $unsafeMode = $temporaryRoot . '/responsivas-security-mode-' . bin2hex(random_bytes(5));
+        $replaceable = $temporaryRoot . '/responsivas-security-replaceable-' . bin2hex(random_bytes(5));
 
-        if (!mkdir($target, 0700) || !mkdir($unsafeMode, 0755)) {
+        if (!mkdir($target, 0700) || !mkdir($unsafeMode, 0755) || !mkdir($replaceable, 0777)) {
             throw new RuntimeException('Could not create temporary security-test directories.');
         }
-        if (!@chmod($unsafeMode, 0755)) {
+        if (!@chmod($unsafeMode, 0755) || !@chmod($replaceable, 0777)) {
             @rmdir($target);
             @rmdir($unsafeMode);
-            throw new RuntimeException('Could not set the unsafe permission fixture.');
+            @rmdir($replaceable);
+            throw new RuntimeException('Could not set the unsafe permission fixtures.');
         }
 
         try {
@@ -351,12 +353,21 @@ $tests = [
                 $private(PdfTempFileManager::class, 'isPrivateDirectorySafe', [$unsafeMode]),
                 'A directory with permissions broader than 0700 must never be accepted as private storage.'
             );
+            $assertFalse(
+                $private(PdfTempFileManager::class, 'isTrustedPosixDirectoryChain', [$replaceable]),
+                'A group/world-writable non-sticky directory must be rejected as a temporary root.'
+            );
+            $assertTrue(
+                $private(PdfTempFileManager::class, 'isTrustedPosixDirectoryChain', [$temporaryRoot]),
+                'A root-owned sticky system temporary directory must remain supported.'
+            );
         } finally {
             if (is_link($link)) {
                 unlink($link);
             }
             @rmdir($target);
             @rmdir($unsafeMode);
+            @rmdir($replaceable);
         }
     },
 
@@ -427,6 +438,42 @@ $tests = [
                 rmdir($subdirectory);
             }
             rmdir($directory);
+        }
+    },
+
+    'Legacy 1.6.7 PDF ticket deletion is restricted to verified tempnam files' => static function () use ($assertTrue, $assertFalse): void {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+
+        $legacyPath = tempnam(sys_get_temp_dir(), 'responsivas_');
+        if (!is_string($legacyPath)) {
+            throw new RuntimeException('Could not create a legacy PDF cleanup fixture.');
+        }
+
+        $foreignPath = sys_get_temp_dir() . '/responsivas-not-tempnam-' . bin2hex(random_bytes(5));
+        try {
+            file_put_contents($legacyPath, "%PDF-1.4\nlegacy ticket fixture\n");
+            file_put_contents($foreignPath, "%PDF-1.4\nunverified path fixture\n");
+
+            $assertTrue(
+                PdfTempFileManager::deleteTicketFile($legacyPath),
+                'A recorded legacy tempnam PDF with verified owner, mode, path and signature should be removable.'
+            );
+            $assertFalse(is_file($legacyPath), 'The verified legacy PDF should be removed.');
+
+            $assertFalse(
+                PdfTempFileManager::deleteTicketFile($foreignPath),
+                'An unverified filename must not be removed through the legacy cleanup path.'
+            );
+            $assertTrue(is_file($foreignPath), 'Unverified files must be preserved.');
+        } finally {
+            if (is_file($legacyPath)) {
+                unlink($legacyPath);
+            }
+            if (is_file($foreignPath)) {
+                unlink($foreignPath);
+            }
         }
     },
 

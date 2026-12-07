@@ -13,11 +13,11 @@
 
 1. First-install defaults are now organization-neutral: no vendor/company default, fixed internal codes, revision dates, preselected GLPI users, or fixed currency.
 2. Default computer, printer and phone text is a neutral operational record. It does not impose a fixed service life, replacement price or prewritten liability consequence. The README instructs administrators to have binding wording reviewed before use.
-3. Existing installations retain their saved configuration. `company_name`, customized templates, witness/reference IDs, currency, footers, toggles and logo are not overwritten; no schema bump was made.
-4. Temporary PDF storage fails closed unless the per-installation directory is a real directory owned by the PHP process with POSIX mode `0700`. On Windows, the manager uses the configured temp root when it is inside the service account's profile; otherwise it falls back to `LOCALAPPDATA` or `USERPROFILE\\AppData\\Local` so storage inherits account-scoped NTFS ACLs. PDFs are created exclusively, written through the original open descriptor, verified as owned regular files with mode `0600` on POSIX, and revalidated before serving or deleting.
-5. Orphan cleanup removes only stale, correctly named regular PDFs in the verified private directory; it skips symlinks, directories and unrelated files.
+3. The preservation guarantee applies to installations already at configuration schema version `1`: `company_name`, customized templates, witness/reference IDs, currency, footers, toggles and logo are not overwritten. Configurations with a missing schema version or version `0` follow the legacy migration path and reset fields marked `reset`, including customized templates such as `pc_titulo`. Export a configuration backup and separately back up custom templates before updating those older installations; the schema version intentionally remains `1`.
+4. Temporary PDF storage validates the POSIX temp root and every ancestor: each ancestor must be owned by root or the PHP process account, and group/world-writable ancestors also require the sticky bit. The managed directory must be service-owned with mode `0700`. On Windows, PDF generation requires an administrator-provisioned private directory plus `RESPONSIVAS_PRIVATE_TEMP_DIR` and `RESPONSIVAS_PRIVATE_TEMP_DIR_ACL_VERIFIED=1`; a profile or shared temp path alone is never accepted as proof of privacy.
+5. Orphan cleanup removes only stale, correctly named regular PDFs in the new verified private directory; it skips symlinks, directories and unrelated files. Expired 1.6.7 session tickets can retire individually verified legacy tempnam() PDFs automatically only on POSIX. On Windows, the expired session record is retained because PHP cannot verify the historical NTFS ACL; an administrator must inspect the exact recorded path and ACL before removing it manually. The plugin never sweeps the old responsivas_* namespace.
 6. PHP 8.6 is required in CI; PHP 8.7 runs experimentally without blocking CI.
-6. Release publication workflow builds and uploads `responsivas-<version>.zip` and its SHA-256 checksum directly to the published GitHub Release.
+7. Release publication workflow builds and uploads `responsivas-<version>.zip` and its SHA-256 checksum directly to the published GitHub Release.
 
 ## Files changed
 
@@ -25,9 +25,9 @@
 - `hook.php`: neutral first-install schema defaults, keep policy preserved.
 - `src/Pdf/PdfBuilder.php`: neutral currency/service-life fallbacks and demo output.
 - `src/Service/ConfigService.php`, `templates/config/tab_general.html.twig`: empty currency default.
-- `src/Service/PdfTempFileManager.php`: private temporary-directory enforcement, exclusive descriptor-based file creation/writes, ownership validation and stale-file cleanup.
-- `src/Controller/PdfController.php`: descriptor-based PDF writes and managed-path validation before serving or deleting temporary PDFs.
-- `tests/run.php`, `tests/bootstrap.php`, `tests/test-upgrade-preservation.php`: regression coverage.
+- `src/Service/PdfTempFileManager.php`: protected POSIX ancestor checks, provisioned Windows ACL gate, exclusive descriptor-based writes, verified legacy-ticket retirement and bounded stale-file cleanup.
+- `src/Controller/PdfController.php`: descriptor-based PDF writes, managed-path validation, and bounded cleanup of verified expired 1.6.7 tickets.
+- `tests/run.php`, `tests/bootstrap.php`, `tests/fixtures/glpi-stubs.php`, `tests/validate-release.php`, `tests/test-upgrade-preservation.php`: POSIX root-chain, legacy-ticket and real PDF GET route regression coverage.
 - `.github/workflows/cli-tests.yml`: PHP 8.6 required, PHP 8.7 experimental.
 - `.github/workflows/release.yml`: direct release asset packaging and checksum.
 - README, TESTING, translations, CHANGELOG and this handoff.
