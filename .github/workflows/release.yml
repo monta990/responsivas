@@ -44,10 +44,12 @@ jobs:
           grep -Fqx "         <num>$version</num>" plugin.xml
 
       - name: Build and validate installation ZIP
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           bash scripts/package.sh "$RUNNER_TEMP/responsivas-dist"
-          archive="$RUNNER_TEMP/responsivas-dist/responsivas-${{ github.event.release.tag_name }}.zip"
+          archive="$RUNNER_TEMP/responsivas-dist/responsivas-$RELEASE_TAG.zip"
           test -f "$archive"
           unzip -t "$archive"
           archive_listing="$RUNNER_TEMP/responsivas-archive-list.txt"

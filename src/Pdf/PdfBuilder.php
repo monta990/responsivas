@@ -62,6 +62,22 @@ class PdfBuilder
       return str_replace('#', '<span>#</span>', Utils::escape($address));
    }
 
+   /**
+    * Build the default phone purchase-record clause when no custom template exists.
+    * The labels keep the purchase date, invoice and supplier distinct from a service-life duration.
+    */
+   private static function buildPhoneInvoiceUsefulLifeFallback(string $purchaseDate, string $invoice, string $supplier): string
+   {
+      $purchaseDate = $purchaseDate !== 'N/A'
+         ? Utils::escape($purchaseDate)
+         : 'no indicada';
+
+      return 'Registro de compra: ' . $purchaseDate
+         . '. Documento de referencia: ' . Utils::escape($invoice)
+         . ', proveedor: ' . Utils::escape($supplier)
+         . '. La vida útil se determinará conforme a la política interna aplicable.';
+   }
+
    private static function filterViewableRows(string $itemClass, array $rows): array
    {
       $allowed = [];
@@ -1880,10 +1896,11 @@ $i++;
             if ($vu_tpl !== '') {
                $clausula_vida_util_text = Utils::applyTemplate($vu_tpl, $vu_vars);
             } else {
-               $partes_cu = [];
-               if ($fecha_compra !== 'N/A') $partes_cu[] = 'contados a partir del ' . Utils::escape($fecha_compra);
-               $partes_cu[]             = 'con base en la factura ' . Utils::escape($factura) . ' emitida por ' . Utils::escape($proveedor);
-               $clausula_vida_util_text = 'Registro de compra: ' . implode(', ', $partes_cu) . '. La vida útil se determinará conforme a la política interna aplicable.';
+               $clausula_vida_util_text = self::buildPhoneInvoiceUsefulLifeFallback(
+                  $fecha_compra,
+                  $factura,
+                  $proveedor
+               );
             }
          } else {
             $vu_tpl = trim($config['pho_vida_util_sin'] ?? '');

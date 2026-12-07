@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Responsivas\Service;
@@ -26,14 +27,18 @@ final class PdfTempFileManager
         }
 
         $cutoff = ($now ?? time()) - self::STALE_AFTER_SECONDS;
-        $pattern = $resolvedDirectory . DIRECTORY_SEPARATOR . self::FILE_PREFIX . '*';
-        $candidates = glob($pattern, GLOB_NOSORT);
-        if (!is_array($candidates)) {
+        $entries = @scandir($resolvedDirectory);
+        if ($entries === false) {
             return 0;
         }
 
         $removed = 0;
-        foreach ($candidates as $candidate) {
+        foreach ($entries as $entry) {
+            if (!str_starts_with($entry, self::FILE_PREFIX)) {
+                continue;
+            }
+
+            $candidate = $resolvedDirectory . DIRECTORY_SEPARATOR . $entry;
             if (is_link($candidate) || !is_file($candidate)) {
                 continue;
             }

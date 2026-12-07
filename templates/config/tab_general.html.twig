@@ -35,7 +35,7 @@
 
 {# ── Sub-card: configuration backup ─────────────────────── #}
 <div class="card mt-2 rounded-0">
-    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-database-export', title: trans('Configuration backup') } %}
+    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-database-export', title: trans('Configuration backup')} %}
     <div class="card-body">
         <div class="row g-3 align-items-end">
             <div class="col-md-6">
@@ -51,7 +51,7 @@
                 </label>
                 <input type="file" class="form-control" id="responsivas_config_file" name="config_file" accept=".json,application/json">
                 <div class="form-text">{{ trans('Import a Responsivas JSON backup. Existing settings are replaced by the values in the backup. Invalid user or phone-type references are skipped so the target installation keeps its current valid selection.') }}</div>
-                <button type="submit" name="import_config" value="1" class="btn btn-outline-secondary mt-2">
+                <button type="submit" name="import_config" value="1" formnovalidate class="btn btn-outline-secondary mt-2">
                     <i class="ti ti-upload me-1"></i>{{ trans('Import configuration') }}
                 </button>
             </div>
@@ -90,9 +90,9 @@
         <div class="mb-4">
             <div class="row">
                 {% set switches = [
-                    {name: 'show_employee_number', icon: 'ti-id-badge',   label: trans('Show employee number'),  body: trans('Show employee number in the responsibility document')},
-                    {name: 'show_qr',              icon: 'ti-qrcode',     label: trans('Show QR'),               body: trans('Show QR with asset URL in responsibility document')},
-                    {name: 'pdf_protection',       icon: 'ti-lock',       label: trans('Protect PDF'),           body: trans('Restrict PDF copying and editing')}
+                    {name: 'show_employee_number', icon: 'ti-id-badge', label: trans('Show employee number'), body: trans('Show employee number in the responsibility document')},
+                    {name: 'show_qr', icon: 'ti-qrcode', label: trans('Show QR'), body: trans('Show QR with asset URL in responsibility document')},
+                    {name: 'pdf_protection', icon: 'ti-lock', label: trans('Protect PDF'), body: trans('Restrict PDF copying and editing')}
                 ] %}
                 {% if pdf_compression_supported %}
                     {% set switches = switches|merge([

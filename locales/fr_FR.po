@@ -701,7 +701,7 @@ msgid "Example: Document code"
 msgstr "Exemple : Code du document"
 
 msgid "Example: Version / date"
-msgstr "Exemple : Rév 1.4 08/01/2026"
+msgstr "Exemple : Version / date"
 
 msgid "Document footer"
 msgstr "Pied de page du document"

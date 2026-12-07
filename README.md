@@ -50,7 +50,7 @@ Responsibility PDF generation from the User tab uses **POST requests protected b
 
 ## Default document templates
 
-New installations start with neutral operational examples and no preselected company, witness, representative, currency or internal document code. The administrator must adapt the templates to the organization's actual procedures before using them. The sample text is not legal advice and should be reviewed by the organization's legal or compliance team before being used as a binding responsibility document or loan agreement. Existing installations keep their saved configuration during updates.
+New installations start with neutral operational examples and no preselected company, witness, representative, currency or internal document code. The administrator must adapt the templates to the organization's actual procedures before using them. The sample text is not legal advice and should be reviewed by the organization's legal or compliance team before being used as a binding responsibility document or loan agreement. Installations with `config_schema_version` set to `1` keep their saved configuration during updates. Older configurations without a stored schema version or with version `0` reset fields marked for reset, including templates such as the document title, to their defaults. Back up custom templates before updating those older configurations.
 
 ## Requirements
 
@@ -439,6 +439,9 @@ El plugin utiliza la misma base de código para **GLPI 11.x y GLPI 12.x** y sigu
 - 🔐 Protección mediante permisos de GLPI y CSRF.
 - 🌍 Idiomas: Español (México), Francés, Alemán e Italiano.
 
+## Plantillas de documento predeterminadas
+
+Las instalaciones nuevas comienzan con ejemplos operativos neutros, sin empresa, testigos, representante, moneda ni código documental interno preseleccionados. El administrador debe adaptar las plantillas a los procedimientos reales de su organización antes de utilizarlas. El texto de ejemplo no constituye asesoría legal y debe ser revisado por el área jurídica o de cumplimiento antes de utilizarse como documento vinculante. Las instalaciones con `config_schema_version` igual a `1` conservan su configuración guardada durante las actualizaciones. Las configuraciones antiguas sin una versión de esquema almacenada o con versión `0` restablecen los campos marcados para reinicio, incluidas plantillas como el título del documento, a sus valores predeterminados. Realiza un respaldo de las plantillas personalizadas antes de actualizar esas instalaciones antiguas.
 
 ## Requisitos
 
