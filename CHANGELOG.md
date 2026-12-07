@@ -2,10 +2,14 @@
 
 ### Fixed
 
-- **Neutral first-install configuration** — Removed the previous vendor name, assumed GLPI user IDs, organization-specific document identifiers/revision dates, fixed currency symbol and fixed replacement amount from defaults. New installs now start with editable, neutral operational wording; existing saved settings and templates remain preserved by the unchanged schema `keep` policy.
+- **Neutral first-install configuration** — Removed the previous vendor name, assumed GLPI user IDs, organization-specific document identifiers/revision dates, fixed currency symbol and fixed replacement amount from defaults. New installs now start with editable, neutral operational wording. Existing saved settings and templates are preserved when `config_schema_version` is `1`; configurations without a stored schema version or with version `0` reset fields marked `reset`, including templates such as the document title, to their defaults. Back up custom templates before updating those legacy configurations.
 - **Phone and asset document wording** — Replaced default clauses that embedded fixed liability, replacement and service-life terms with neutral delivery/return records and a clear administrator review requirement. Fallback PDF wording no longer assumes a 24-month service life.
 - **Orphaned temporary PDF files** — Added a conservative cleanup pass for direct regular files using the plugin-specific `responsivas_` prefix older than one hour. Symlinks, directories, recent files and unrelated filenames are left untouched. The existing five-minute session-bound download ticket flow is unchanged.
 - **Date test portability** — The CLI date test now verifies the localized output when PHP `intl` is available and the documented `N/A` fallback when it is not.
+- **Phone purchase-record fallback** — The default phone clause now labels the purchase date, invoice and supplier separately instead of retaining a duration fragment.
+- **Temporary PDF cleanup paths** — Stale-file enumeration now supports temporary directories containing glob metacharacters without widening the plugin-specific filename and file-type checks.
+- **Configuration backup import** — The import submitter bypasses browser-side required-field validation, so a fresh installation can restore a backup before entering its company name; normal saves keep their required-field validation.
+- **French generic example** — Updated the version/date footer example to remove the former specific revision and date.
 
 ### Changed
 
@@ -17,7 +21,7 @@
 
 - GLPI 11 and GLPI 12 compatibility declarations are unchanged.
 - PHP minimums remain unchanged.
-- Configuration schema version remains `1` intentionally: existing user-defined documents, company information, currency, footer values, witness IDs and logo are not reset during upgrade.
+- Configuration schema version remains `1` intentionally. Existing user-defined documents, company information, currency, footer values, witness IDs and logo are preserved when the stored schema version is `1`. Configurations without a stored schema version or with version `0` follow the migration policy and reset fields marked `reset`; back up custom templates before updating those legacy configurations.
 
 All notable changes to this project are documented in this file.
 

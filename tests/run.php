@@ -204,6 +204,44 @@ $tests = [
         $assertTrue(str_contains($flowingHtml, '<li>Second clause</li>'), 'Flowing mode must preserve all ordered clauses.');
     },
 
+    'Phone invoice fallback uses purchase-record labels rather than duration wording' => static function () use ($assertSame, $assertFalse, $assertTrue, $private): void {
+        $fallback = $private(
+            PdfBuilder::class,
+            'buildPhoneInvoiceUsefulLifeFallback',
+            ['2026-11-20', 'INV-42', 'Proveedor Acme']
+        );
+
+        $assertSame(
+            'Registro de compra: 2026-11-20. Documento de referencia: INV-42, proveedor: Proveedor Acme. La vida útil se determinará conforme a la política interna aplicable.',
+            $fallback,
+            'The fallback must identify the purchase date, invoice and supplier separately.'
+        );
+        $assertFalse(str_contains($fallback, 'contados'), 'Purchase-record wording must not leave a duration fragment.');
+
+        $withoutDate = $private(
+            PdfBuilder::class,
+            'buildPhoneInvoiceUsefulLifeFallback',
+            ['N/A', 'INV-42', 'Proveedor Acme']
+        );
+        $assertTrue(str_contains($withoutDate, 'Registro de compra: no indicada.'), 'Missing purchase date must be labelled explicitly.');
+
+        $escaped = $private(
+            PdfBuilder::class,
+            'buildPhoneInvoiceUsefulLifeFallback',
+            ['2026-11-20', 'INV-42', '<script>alert(1)</script>']
+        );
+        $assertFalse(str_contains($escaped, '<script>'), 'Supplier text must remain HTML-escaped.');
+    },
+
+    'Configuration import submitter bypasses company-name browser validation' => static function () use ($assertTrue): void {
+        $template = file_get_contents(dirname(__DIR__) . '/templates/config/tab_general.html.twig');
+        $assertTrue(is_string($template), 'Configuration template must be readable.');
+        $assertTrue(
+            preg_match('/<button\\b(?=[^>]*name="import_config")(?=[^>]*formnovalidate)[^>]*>/s', $template) === 1,
+            'Only the import submitter must bypass browser-side required-field validation.'
+        );
+    },
+
     'Phone contract prose renderer does not bundle signatures into an HTML no-break table' => static function () use ($assertTrue, $assertFalse, $private): void {
         $html = $private(
             PdfBuilder::class,
@@ -227,7 +265,7 @@ $tests = [
 
 
     'Orphaned PDF cleanup removes only old files created by Responsivas' => static function () use ($assertSame, $assertTrue, $assertFalse): void {
-        $directory = sys_get_temp_dir() . '/responsivas-cleanup-' . bin2hex(random_bytes(5));
+        $directory = sys_get_temp_dir() . '/responsivas-cleanup-[prod]-' . bin2hex(random_bytes(5));
         if (!mkdir($directory, 0700, true)) {
             throw new RuntimeException('Could not create temporary cleanup test directory.');
         }
