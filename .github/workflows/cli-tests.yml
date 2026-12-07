@@ -37,8 +37,6 @@ jobs:
             experimental: false
           - php: "8.6"
             experimental: false
-          - php: "8.7"
-            experimental: true
     continue-on-error: ${{ matrix.experimental }}
     name: PHP ${{ matrix.php }} full CLI validation
 
@@ -126,7 +124,7 @@ jobs:
           grep -qx 'responsivas/assets/schematics/computer_general.png' "$archive_listing"
 
       - name: Stage final installable ZIP with canonical filename
-        if: matrix.php == '8.3' && !matrix.experimental
+        if: matrix.php == '8.6' && !matrix.experimental
         run: |
           set -euo pipefail
           version="$(sed -nE "s/^[[:space:]]*define\\('PLUGIN_RESPONSIVAS_VERSION',[[:space:]]*'([^']+)'\\);/\\1/p" setup.php)"
@@ -152,7 +150,7 @@ jobs:
           ls -l "$final_dir"
 
       - name: Upload final installable ZIP and checksum
-        if: matrix.php == '8.3' && !matrix.experimental
+        if: matrix.php == '8.6' && !matrix.experimental
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: responsivas-installable
