@@ -15,7 +15,7 @@ abstract class ManualFormController extends AbstractController
     {
         \Session::checkLoginUser();
 
-        if (!\Session::haveRight('user', READ)) {
+        if (!\Session::haveRight(\User::$rightname, READ)) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 

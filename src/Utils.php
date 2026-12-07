@@ -10,7 +10,35 @@ final class Utils
         return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
     }
 
-    public static function dateToText($fecha, ?string $timezone = null): string
+    /**
+     * GLPI 11 uses one-time form tokens; GLPI 12 handles CSRF without them.
+     */
+    /**
+     * Escape a flash message before passing it to GLPI's HTML message renderer.
+     *
+     * @psalm-taint-escape html
+     */
+    public static function addMessageAfterRedirect(string $message, bool $force = false, int $type = 0): void
+    {
+        \Session::addMessageAfterRedirect(
+            htmlspecialchars($message, ENT_QUOTES, 'UTF-8'),
+            $force,
+            $type
+        );
+    }
+
+    public static function csrfToken(bool $rotate = false): string
+    {
+        if (!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '>=')) {
+            return '';
+        }
+
+        $factory = [\Session::class, 'getNewCSRFToken'];
+        $token = call_user_func($factory, $rotate);
+        return is_string($token) ? $token : '';
+    }
+
+    public static function dateToText(mixed $fecha, ?string $timezone = null): string
     {
         if (empty($fecha) || $fecha === '0000-00-00') {
             return __('N/A', 'responsivas');
@@ -63,67 +91,98 @@ final class Utils
         return $name !== '' ? self::escape($name) : null;
     }
 
+    /**
+     * @param list<string> $paragraph
+     * @return array{string, list<string>, bool}
+     */
+    private static function flushTemplateChunk(
+        array $paragraph,
+        bool $inList,
+        bool $keepParagraphsTogether
+    ): array {
+        $html = '';
+        if ($inList) {
+            $html .= '</ol>';
+            $inList = false;
+        }
+
+        if ($paragraph !== []) {
+            $content = implode('<br>', $paragraph);
+            if ($keepParagraphsTogether) {
+                // Preserve the historical layout for computer and printer
+                // responsibilities: each prose paragraph stays on one page.
+                $html .= '<table nobr="true" width="100%"><tr><td style="text-align:justify;line-height:1.2;padding-bottom:3pt;">'
+                    . $content
+                    . '</td></tr></table>';
+            } else {
+                // Phone loan clauses may contain longer editable text. Let
+                // TCPDF flow these paragraphs naturally instead of moving
+                // an entire paragraph to the next page and leaving a large
+                // unused band above the footer.
+                $html .= '<p style="text-align:justify;line-height:1.2;margin-top:0;margin-bottom:3pt;">'
+                    . $content
+                    . '</p>';
+            }
+        }
+
+        return [$html, [], $inList];
+    }
+
     public static function renderTemplate(string $escapedText, bool $keepParagraphsTogether = true): string
     {
         $escapedText = str_replace('\\n', "\n", $escapedText);
         $lines = explode("\n", str_replace("\r\n", "\n", $escapedText));
         $html = '';
         $inList = false;
+        /** @var list<string> $paragraph */
         $paragraph = [];
-
-        $flush = static function () use (&$html, &$paragraph, &$inList, $keepParagraphsTogether): void {
-            if ($inList) {
-                $html .= '</ol>';
-                $inList = false;
-            }
-            if ($paragraph !== []) {
-                $content = implode('<br>', $paragraph);
-                if ($keepParagraphsTogether) {
-                    // Preserve the historical layout for computer and printer
-                    // responsibilities: each prose paragraph stays on one page.
-                    $html .= '<table nobr="true" width="100%"><tr><td style="text-align:justify;line-height:1.2;padding-bottom:3pt;">'
-                        . $content
-                        . '</td></tr></table>';
-                } else {
-                    // Phone loan clauses may contain longer editable text. Let
-                    // TCPDF flow these paragraphs naturally instead of moving
-                    // an entire paragraph to the next page and leaving a large
-                    // unused band above the footer.
-                    $html .= '<p style="text-align:justify;line-height:1.2;margin-top:0;margin-bottom:3pt;">'
-                        . $content
-                        . '</p>';
-                }
-                $paragraph = [];
-            }
-        };
 
         foreach ($lines as $line) {
             $line = rtrim($line);
-            if (preg_match('/^\d+\.\s+(.+)$/', $line, $m)) {
+            if (preg_match('/^\d+\.\s+(.+)$/', $line, $matches)) {
                 if ($paragraph !== []) {
-                    $flush();
+                    [$chunk, $paragraph, $inList] = self::flushTemplateChunk(
+                        $paragraph,
+                        $inList,
+                        $keepParagraphsTogether
+                    );
+                    $html .= $chunk;
                 }
                 if (!$inList) {
                     $html .= '<ol style="padding-left:18px;text-align:justify;line-height:1.2;">';
                     $inList = true;
                 }
-                $html .= '<li>' . $m[1] . '</li>';
+                $html .= '<li>' . $matches[1] . '</li>';
                 continue;
             }
+
             if ($line === '') {
-                $flush();
+                [$chunk, $paragraph, $inList] = self::flushTemplateChunk(
+                    $paragraph,
+                    $inList,
+                    $keepParagraphsTogether
+                );
+                $html .= $chunk;
                 continue;
             }
+
             if ($inList) {
-                $flush();
+                [$chunk, $paragraph, $inList] = self::flushTemplateChunk(
+                    $paragraph,
+                    $inList,
+                    $keepParagraphsTogether
+                );
+                $html .= $chunk;
             }
             $paragraph[] = $line;
         }
 
-        $flush();
+        [$chunk] = self::flushTemplateChunk($paragraph, $inList, $keepParagraphsTogether);
+        $html .= $chunk;
         return $html;
     }
 
+    /** @param array<string, string> $vars */
     public static function applyTemplate(string $template, array $vars): string
     {
         $template = str_replace('\\n', "\n", $template);
@@ -162,6 +221,7 @@ final class Utils
         ]);
     }
 
+    /** @param array<string, mixed> $vars */
     public static function variableHints(array $vars): void
     {
         echo Twig::env()->render('partials/variable_hints.html.twig', ['vars' => $vars]);

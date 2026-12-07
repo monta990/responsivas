@@ -78,13 +78,33 @@ class PdfBuilder
          . '. La vida útil se determinará conforme a la política interna aplicable.';
    }
 
+   /**
+    * @param class-string<\CommonDBTM> $itemClass
+    * @param list<array<string, mixed>> $rows
+    * @return list<array<string, mixed>>
+    */
+   /**
+    * Create only the asset classes supported by Responsivas.
+    *
+    * @param class-string<\CommonDBTM> $itemClass
+    */
+   private static function createAssetItem(string $itemClass): \CommonDBTM
+   {
+      return match ($itemClass) {
+         \Computer::class => new \Computer(),
+         \Printer::class => new \Printer(),
+         \Phone::class => new \Phone(),
+         default => throw new \InvalidArgumentException(sprintf(__('Unsupported asset class: %s', 'responsivas'), $itemClass)),
+      };
+   }
+
    private static function filterViewableRows(string $itemClass, array $rows): array
    {
       $allowed = [];
       foreach ($rows as $row) {
          $id = (int) ($row['id'] ?? 0);
          /** @var \CommonDBTM $item */
-         $item = new $itemClass();
+         $item = self::createAssetItem($itemClass);
          if (self::loadViewableItem($item, $id) !== null) {
             $allowed[] = $item->fields;
          }
@@ -295,6 +315,7 @@ HTML;
     * Lanza RuntimeException con lista de campos faltantes
     * antes de intentar generar el PDF.
     * ===================================================== */
+   /** @param array<string, mixed> $config */
    public static function validateTemplates(string $type, array $config): void
    {
       $required = [
@@ -337,6 +358,7 @@ HTML;
     * Centraliza todos los strings de cabeceras de tablas
     * y etiquetas de firma que aparecen en los PDFs.
     * ===================================================== */
+   /** @return array<string, string> */
    private static function lbl(): array
    {
       static $cache = [];
@@ -391,6 +413,7 @@ HTML;
 
    /** Fixed, print-ready form intended to be completed by hand. */
    
+   /** @return list<array<string, mixed>> */
    private static function getManualAssets(string $itemtype, int $userId): array
    {
       $classes = [
@@ -434,6 +457,7 @@ HTML;
       return $assets;
    }
 
+   /** @return list<array<string, string>> */
    private static function getManualComputerAssociatedDevices(int $computerId, int $userId): array
    {
       global $DB;
@@ -442,7 +466,12 @@ HTML;
          return [];
       }
 
+      /** @var list<array<string, string>> $devices */
       $devices = [];
+      /**
+       * @param list<array<string, string>> $target
+       * @param array<string, mixed> $row
+       */
       $append = static function (array &$target, array $row, string $deviceType, string $modelName = ''): void {
          $target[] = [
             'device'    => $deviceType,
@@ -557,6 +586,7 @@ HTML;
       return __($fallback, 'responsivas');
    }
 
+   /** @return array<string, mixed> */
    private static function getManualPreviewDisplayData(string $itemtype, ?\User $user): array
    {
       $userName = $user ? $user->getFriendlyName() : __('Preview user', 'responsivas');
@@ -595,6 +625,10 @@ HTML;
       return $common;
    }
 
+   /**
+    * @param array<string, mixed> $asset
+    * @return array<string, mixed>
+    */
    private static function getManualAssetDisplayData(
       string $itemtype,
       array $asset,
@@ -748,7 +782,8 @@ HTML;
 
    
 
-public static function buildManualFormPdf(string $itemtype, string $movement, int $userId = 0, bool $preview = false): array
+/** @return array{pdf: PDF, filename: string} */
+   public static function buildManualFormPdf(string $itemtype, string $movement, int $userId = 0, bool $preview = false): array
    {
       global $CFG_GLPI;
       if (!in_array($itemtype, ['Computer', 'Printer', 'Phone'], true)) {
@@ -847,12 +882,10 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
                'Printer'  => '/front/printer.form.php?id=',
                'Phone'    => '/front/phone.form.php?id=',
             ];
-            if (isset($manualUrlMap[$itemtype])) {
-               $pdf->setQrForPage(
-                  $pdf->getPage(),
-                  $CFG_GLPI['url_base'] . $manualUrlMap[$itemtype] . (int)$asset['id']
-               );
-            }
+            $pdf->setQrForPage(
+               $pdf->getPage(),
+               $CFG_GLPI['url_base'] . $manualUrlMap[$itemtype] . (int)$asset['id']
+            );
          }
 
          // Center the configured title as plain text. renderTemplate() returns
@@ -904,6 +937,7 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
          }
 
          // The property table intentionally mirrors the normal responsibility PDF.
+         $table = '';
          if ($itemtype === 'Computer') {
             // Reuse the exact same computer asset table as the standard responsibility.
             // The smaller cell padding is only for the fixed one-page manual layout.
@@ -1048,7 +1082,7 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
             // Slightly reduce the computer schematic so manuals with larger
             // associated-device tables keep enough vertical space for the
             // instructions, notes and signatures on the same Letter page.
-            $mapWidth = ($preview && $itemtype === 'Computer') ? 148 : 150;
+            $mapWidth = $preview ? 148 : 150;
             $mapHeight = $mapWidth * (702 / 1863);
             $mapX = (210 - $mapWidth) / 2;
             $pdf->Image(Paths::assetPath('computer_general.png'), $mapX, $baseY, $mapWidth, 0, 'PNG', '', '', false, 300, '', false, false, 0, false, false, false);
@@ -1086,7 +1120,7 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
                }
                // Reserve the full rendered height before continuing with Instructions.
                $pdf->SetY($baseY + $phoneMapH + 2);
-            } elseif ($itemtype === 'Printer') {
+            } else {
                $baseY = $pdf->GetY() + 1;
                $pdf->Image(
                   Paths::assetPath('printer_general.png'),
@@ -1110,28 +1144,6 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
                if ($preview) {
                   $pdf->drawWatermarkAt(105, $baseY + 28);
                }
-               $pdf->SetY($baseY + 56);
-            } else {
-               $baseY = $pdf->GetY() + 1;
-               $pdf->Image(
-                  Paths::assetPath('printer_general.png'),
-                  70,
-                  $baseY,
-                  70,
-                  0,
-                  'PNG',
-                  '',
-                  '',
-                  false,
-                  300,
-                  '',
-                  false,
-                  false,
-                  0,
-                  false,
-                  false,
-                  false
-               );
                $pdf->SetY($baseY + 56);
             }
          }
@@ -1294,6 +1306,7 @@ public static function buildManualFormPdf(string $itemtype, string $movement, in
 
 
 
+   /** @return array{pdf: PDF, filename: string} */
    public static function buildComputerPdf(int $user_id): array
    {
       global $DB, $CFG_GLPI;
@@ -1578,6 +1591,7 @@ Cuando se goce de periodo vacacional",
    /* =====================================================
     * PDF DE IMPRESORAS
     * ===================================================== */
+   /** @return array{pdf: PDF, filename: string} */
    public static function buildPrinterPdf(int $user_id): array
    {
       global $CFG_GLPI;
@@ -1687,6 +1701,7 @@ $i++;
    /* =====================================================
     * PDF DE TELÉFONOS (COMODATOS)
     * ===================================================== */
+   /** @return array{pdf: PDF, filename: string} */
    public static function buildPhonePdf(int $user_id): array
    {
       global $DB, $CFG_GLPI;
@@ -2002,6 +2017,7 @@ $i++;
     * los ajustes base. Usado por builds reales y demo.
     * $page_break: margen inferior para auto page break.
     * ===================================================== */
+   /** @param array<string, mixed> $config */
    private static function makePdf(
       string $type,         // 'pc' | 'pri' | 'pho'
       string $title,
@@ -2013,7 +2029,12 @@ $i++;
       float  $page_break = 30.0,
       bool   $watermark  = false
    ): PDF {
-      $font_key = match ($type) { 'pc' => 'pc_font_size', 'pri' => 'pri_font_size', 'pho' => 'pho_font_size' };
+      $font_key = match ($type) {
+         'pc' => 'pc_font_size',
+         'pri' => 'pri_font_size',
+         'pho' => 'pho_font_size',
+         default => throw new \InvalidArgumentException(__('Invalid PDF document type.', 'responsivas')),
+      };
       $creator  = self::getCreator();
 
       $pdf = new PDF('P', 'mm', 'LETTER');
@@ -2361,6 +2382,10 @@ HTML;
       }
    }
 
+   /**
+    * @param array<string, mixed> $config
+    * @return array{pdf: PDF, filename: string}
+    */
    public static function buildPreview(string $type, int $user_id, array $config): array
    {
       global $CFG_GLPI;
@@ -2383,6 +2408,7 @@ HTML;
          'pc'  => !empty(self::filterViewableRows(\Computer::class, (new \Computer())->find(['users_id' => $user_id, 'is_deleted' => 0]))),
          'pri' => !empty(self::filterViewableRows(\Printer::class, (new \Printer())->find(['users_id' => $user_id, 'is_deleted' => 0]))),
          'pho' => self::userHasPhones($user_id, $config),
+         default => throw new \InvalidArgumentException(__('Invalid PDF preview type.', 'responsivas')),
       };
 
       if ($has_assets) {
@@ -2431,6 +2457,7 @@ HTML;
    }
 
    /** Verifica si el usuario tiene teléfonos del tipo configurado */
+   /** @param array<string, mixed> $config */
    private static function userHasPhones(int $user_id, array $config): bool
    {
       $type_id = (int)($config['cellphone_type_id'] ?? 0);
@@ -2448,6 +2475,10 @@ HTML;
    /* =====================================================
     * PDF completamente demo (sin datos reales de GLPI)
     * ===================================================== */
+   /**
+    * @param array<string, mixed> $config
+    * @return array{pdf: PDF, filename: string}
+    */
    private static function buildDemoPdf(string $type, \User $user, array $config): array
    {
       global $CFG_GLPI;

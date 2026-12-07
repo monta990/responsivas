@@ -39,7 +39,12 @@ final class UpdateChecker
 
         $json = @file_get_contents($url, false, $context, 0, 65536);
         $status = 0;
-        foreach (($http_response_header ?? []) as $header) {
+        $localVariables = get_defined_vars();
+        $responseHeaders = $localVariables['http_response_header'] ?? [];
+        if (!is_array($responseHeaders)) {
+            $responseHeaders = [];
+        }
+        foreach ($responseHeaders as $header) {
             if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $m)) {
                 $status = (int)$m[1];
             }

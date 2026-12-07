@@ -3,7 +3,7 @@
 use Glpi\Event;
 
 if (!defined('GLPI_ROOT')) {
-   die('Direct access not allowed');
+   return;
 }
 
 /**
@@ -36,6 +36,9 @@ define('PLUGIN_RESPONSIVAS_SCHEMA_VERSION', '1');
  *   2. Incrementar PLUGIN_RESPONSIVAS_SCHEMA_VERSION
  *   3. Los campos con 'migrate'=>'reset' se restauran al default en la migración
  *   4. Los campos con 'migrate'=>'keep' solo se insertan si no existen (nunca se pisan)
+ */
+/**
+ * @return array<string, array{default: mixed, type: string, since: string, group: string, migrate: string}>
  */
 function plugin_responsivas_getSchemaFields(): array {
    // Neutral operational examples for new installations. Administrators should
@@ -160,6 +163,7 @@ function plugin_responsivas_getSchemaFields(): array {
  * Valores por defecto del plugin.
  * Wrapper de compatibilidad — extrae los 'default' del schema.
  */
+/** @return array<string, mixed> */
 function plugin_responsivas_getDefaults(): array {
    return array_map(fn($f) => $f['default'], plugin_responsivas_getSchemaFields());
 }
@@ -230,7 +234,7 @@ function plugin_responsivas_clearCaches(): void {
 /**
  * Instalación
  */
-function plugin_responsivas_install() {
+function plugin_responsivas_install(): bool {
 
    $files_dir = (defined('GLPI_PLUGIN_DOC_DIR') ? rtrim(GLPI_PLUGIN_DOC_DIR, '/\\') . '/responsivas' : GLPI_ROOT . '/files/_plugins/responsivas');
    $logo_path = (defined('GLPI_PLUGIN_DOC_DIR') ? rtrim(GLPI_PLUGIN_DOC_DIR, '/\\') . '/responsivas/logo.png' : GLPI_ROOT . '/files/_plugins/responsivas/logo.png');
@@ -242,7 +246,7 @@ function plugin_responsivas_install() {
    if (!is_dir($files_dir)) {
       if (!mkdir($files_dir, 0755, true)) {
          if (class_exists('Session')) {
-            Session::addMessageAfterRedirect(
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                __('Could not create the Responsivas plugin files directory. Check permissions.', 'responsivas'),
                false,
                ERROR
@@ -292,6 +296,7 @@ function plugin_responsivas_install() {
  *  2. Incrementa PLUGIN_RESPONSIVAS_SCHEMA_VERSION
  *  3. Esta función hará el resto automáticamente.
  */
+/** @param array<string, mixed> $existing */
 function plugin_responsivas_migrateConfig(array $existing): void {
    $schema   = plugin_responsivas_getSchemaFields();
    $defaults = plugin_responsivas_getDefaults();
@@ -324,7 +329,11 @@ function plugin_responsivas_migrateConfig(array $existing): void {
 /**
  * Actualización: aplica nuevos defaults sin sobrescribir valores existentes
  */
-function plugin_responsivas_update($current, $new) {
+/**
+ * @param mixed $current
+ * @param mixed $new
+ */
+function plugin_responsivas_update(mixed $current, mixed $new): bool {
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
    plugin_responsivas_migrateConfig($existing);
 

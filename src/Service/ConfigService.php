@@ -33,6 +33,7 @@ final class ConfigService
         return floor($number) === $number ? (int)$number : $number;
     }
 
+    /** @return list<string> */
     private static function exportableKeys(): array
     {
         return [
@@ -63,7 +64,7 @@ final class ConfigService
     public static function export(): Response
     {
         \Session::checkLoginUser();
-        \Session::checkRight('config', UPDATE);
+        \Session::checkRight(\Config::$rightname, UPDATE);
         $config = \Config::getConfigurationValues('plugin_responsivas');
         $data = [
             'format' => 'responsivas-config',
@@ -128,16 +129,17 @@ final class ConfigService
         ]);
     }
 
+    /** @param array<string, mixed> $file */
     private static function importConfiguration(array $file): Response
     {
         $self = Paths::routeUrl('config');
 
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            \Session::addMessageAfterRedirect(__('Could not read the configuration file.', 'responsivas'), false, ERROR);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('Could not read the configuration file.', 'responsivas'), false, ERROR);
             return new RedirectResponse($self);
         }
         if (($file['size'] ?? 0) <= 0 || ($file['size'] ?? 0) > (2 * 1024 * 1024)) {
-            \Session::addMessageAfterRedirect(__('The configuration file is invalid or exceeds the maximum size of 2 MB.', 'responsivas'), false, ERROR);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('The configuration file is invalid or exceeds the maximum size of 2 MB.', 'responsivas'), false, ERROR);
             return new RedirectResponse($self);
         }
 
@@ -148,7 +150,7 @@ final class ConfigService
             || (int)($data['format_version'] ?? 0) !== 1
             || !is_array($data['configuration'] ?? null)
         ) {
-            \Session::addMessageAfterRedirect(__('The selected file is not a valid Responsivas configuration export.', 'responsivas'), false, ERROR);
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('The selected file is not a valid Responsivas configuration export.', 'responsivas'), false, ERROR);
             return new RedirectResponse($self);
         }
 
@@ -304,10 +306,11 @@ final class ConfigService
             );
         }
 
-        \Session::addMessageAfterRedirect($message, false, INFO);
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($message, false, INFO);
         return new RedirectResponse($self);
     }
 
+    /** @param array<string, mixed> $config */
     private static function dropdownUser(string $name, array $config): void
     {
         \User::dropdown([
@@ -321,7 +324,7 @@ final class ConfigService
     public static function handle(): Response
     {
         \Session::checkLoginUser();
-        \Session::checkRight('config', UPDATE);
+        \Session::checkRight(\Config::$rightname, UPDATE);
 
         $self = Paths::routeUrl('config');
         $config = \Config::getConfigurationValues('plugin_responsivas');
@@ -348,12 +351,12 @@ if (isset($_POST['import_config'])) {
  * ===================================================== */
 if (isset($_POST['delete_logo'])) {
 
-    if (!\Session::haveRight('config', UPDATE)) {
+    if (!\Session::haveRight(\Config::$rightname, UPDATE)) {
         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
     }
 
     if (is_file($logoPath) && !@unlink($logoPath)) {
-        \Session::addMessageAfterRedirect(
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             __('Could not delete the logo.', 'responsivas'),
             false,
             ERROR
@@ -361,7 +364,7 @@ if (isset($_POST['delete_logo'])) {
         return new \Symfony\Component\HttpFoundation\RedirectResponse($self);
     }
 
-    \Session::addMessageAfterRedirect(
+    \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
         __('Logo deleted successfully.', 'responsivas'),
         false,
         INFO
@@ -471,7 +474,7 @@ if (isset($_POST['update'])) {
     }
 
     if ($values['cellphone_type_id'] === 0) {
-        \Session::addMessageAfterRedirect(
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             __('You must select a valid phone type.', 'responsivas'),
             false,
             WARNING
@@ -490,12 +493,12 @@ if (isset($_POST['update'])) {
         $mime    = $finfo->file($tmpFile);
 
         if ($size > $maxSize) {
-            \Session::addMessageAfterRedirect(
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                 __('The file exceeds the maximum allowed size (500 KB).', 'responsivas'),
                 false, ERROR
             );
         } elseif (!in_array($mime, $allowedMime, true)) {
-            \Session::addMessageAfterRedirect(
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                 __('Format not allowed. PNG or JPG only.', 'responsivas'),
                 false, ERROR
             );
@@ -504,13 +507,13 @@ if (isset($_POST['update'])) {
             $maxDimension = 4096;
             $maxPixels = 12_000_000;
             $validDimensions = is_array($imageInfo)
-                && isset($imageInfo[0], $imageInfo[1])
+                
                 && (int)$imageInfo[0] <= $maxDimension
                 && (int)$imageInfo[1] <= $maxDimension
                 && ((int)$imageInfo[0] * (int)$imageInfo[1]) <= $maxPixels;
 
             if (!$validDimensions) {
-                \Session::addMessageAfterRedirect(
+                \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                     __('The image dimensions exceed the allowed limit (4096 × 4096 pixels and 12 megapixels).', 'responsivas'),
                     false, ERROR
                 );
@@ -540,11 +543,11 @@ if (isset($_POST['update'])) {
                 if ($img !== false) {
                     unset($img);
                 }
-                \Session::addMessageAfterRedirect($errorMessage, false, ERROR);
+                \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($errorMessage, false, ERROR);
             }
             if ($imageWritten) {
                 chmod($logoPath, 0644);
-                \Session::addMessageAfterRedirect(
+                \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                     __('Logo updated successfully.', 'responsivas'), false, INFO
                 );
                 $logo_uploaded = true;
@@ -554,7 +557,7 @@ if (isset($_POST['update'])) {
     }
 
     if (!$logo_uploaded) {
-        \Session::addMessageAfterRedirect(
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             __('Configuration saved successfully.', 'responsivas'), false, INFO
         );
     }
@@ -629,9 +632,9 @@ echo Twig::env()->render('config/page.html.twig', [
     'pdf_font'             => \Config::getConfigurationValue('core', 'pdffont'),
     'mail_ok'              => $mail_ok,
     'has_email_config'     => $has_email_config,
-    'csrf_token'           => \Session::getNewCSRFToken(),
+    'csrf_token'           => \GlpiPlugin\Responsivas\Utils::csrfToken(),
     'test_action'          => Paths::routeUrl('mail'),
-    'test_csrf_token'      => \Session::getNewCSRFToken(),
+    'test_csrf_token'      => \GlpiPlugin\Responsivas\Utils::csrfToken(),
     'widget_testigo1'      => $widget_testigo1,
     'widget_testigo2'      => $widget_testigo2,
     'widget_representante' => $widget_representante,

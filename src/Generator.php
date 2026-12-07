@@ -18,8 +18,8 @@ class Generator
     * Generates only the selected PDF types for the user.
     *
     * @param int   $user_id
-    * @param array $types  Array of enabled types: ['computers'=>bool, 'printers'=>bool, 'phones'=>bool]
-    * @return array
+    * @param array{computers?: bool, printers?: bool, phones?: bool} $types
+    * @return list<array{filename: string, content: string}>
     */
    public static function generateSelected(int $user_id, array $types): array
    {

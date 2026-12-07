@@ -55,6 +55,18 @@ namespace {
         }
     }
 
+    if (!class_exists(Computer::class, false)) {
+        class Computer extends CommonDBTM {}
+    }
+
+    if (!class_exists(Printer::class, false)) {
+        class Printer extends CommonDBTM {}
+    }
+
+    if (!class_exists(Phone::class, false)) {
+        class Phone extends CommonDBTM {}
+    }
+
     if (!class_exists(Entity::class, false)) {
         class Entity extends CommonDBTM
         {
