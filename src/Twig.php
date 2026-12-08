@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Responsivas;
 
+use Glpi\Security\ContentSecurityPolicy\CspState;
+use Glpi\Security\ContentSecurityPolicy\NonceContext;
+
 class Twig
 {
     private static ?\Twig\Environment $env = null;
@@ -28,6 +31,19 @@ class Twig
         self::$env->addFunction(
             new \Twig\TwigFunction('trans', static fn(string $key, string $domain = 'responsivas') => __($key, $domain))
         );
+
+        // Responsivas owns a separate Twig environment. Reuse the same request
+        // nonce context as GLPI's Html::scriptBlock() when CSP is available.
+        // The classes do not exist on older supported GLPI releases.
+        self::$env->addFunction(new \Twig\TwigFunction('csp_nonce', static function (): string {
+            if (!class_exists(CspState::class) || !class_exists(NonceContext::class)) {
+                return '';
+            }
+
+            return CspState::isEnabled()
+                ? NonceContext::getServiceInstance()->getNonce()
+                : '';
+        }));
 
         self::$env->addFilter(
             new \Twig\TwigFilter('trans', static fn(string $key, string $domain = 'responsivas') => __($key, $domain))

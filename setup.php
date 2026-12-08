@@ -14,7 +14,7 @@ if (!defined('GLPI_ROOT')) {
  * from src/ by GLPI's plugin autoloader; HTTP entry points are Symfony
  * Controllers under src/Controller/.
  */
-define('PLUGIN_RESPONSIVAS_VERSION', '1.6.8');
+define('PLUGIN_RESPONSIVAS_VERSION', '1.6.9');
 define('PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0');
 define('PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99');
 
@@ -28,6 +28,12 @@ function plugin_init_responsivas(): void
    // GLPI 11 exposes this legacy hook; GLPI 12 removed it.
    if (version_compare(GLPI_VERSION, '12.0.0', '<')) {
       $PLUGIN_HOOKS['csrf_compliant']['responsivas'] = true;
+   }
+
+   // The User tab is loaded as an AJAX fragment. Register its behavior on the
+   // parent User form page so GLPI applies the document's CSP nonce to this file.
+   if (str_contains($_SERVER['REQUEST_URI'] ?? '', 'user.form.php')) {
+      $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['responsivas'][] = 'js/user-tab.js';
    }
 
    // The configuration URL is resolved through the plugin Controller route.
@@ -47,6 +53,7 @@ function plugin_version_responsivas(): array {
       'version'       => PLUGIN_RESPONSIVAS_VERSION,
       'author'        => 'Edwin Elias Alvarez',
       'license'       => 'GPLv3+',
+      'csp_compliant' => true,
       'homepage'      => 'https://github.com/monta990/responsivas',
       'minphpversion' => '8.2',
       'requirements'  => [

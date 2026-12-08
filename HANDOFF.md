@@ -1,15 +1,19 @@
-# HANDOFF — Responsivas 1.6.8
+# HANDOFF — Responsivas 1.6.9
 
 ## Release identity
 
 - Plugin: Responsivas
-- Version: 1.6.8
+- Version: 1.6.9
 - Base: user-provided `responsivas-main.zip` corresponding to source version 1.6.7
 - GLPI compatibility declared: 11.0+ and 12.0+
 - PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12)
 - Configuration schema: 1 (intentionally unchanged)
 
 ## Summary
+
+1.6.9 adds per-record target-user READ authorization to PDF/email generation and completes the GLPI CSP migration. The Configuration page's inline scripts use the request nonce. User-tab behavior is loaded as a page-owned JavaScript asset through GLPI's JavaScript hook, so the AJAX-loaded tab does not depend on a fragment-request nonce. The custom Twig environment registers a compatibility-aware `csp_nonce()` function backed by GLPI's `NonceContext` service. The plugin declares `csp_compliant => true` only after these changes and release-contract tests are included.
+
+The General tab now includes an opt-out for automatic GitHub release checks. User-tab asset badges filter by the same item-level and entity visibility rules as PDF generation.
 
 1. First-install defaults are now organization-neutral: no vendor/company default, fixed internal codes, revision dates, preselected GLPI users, or fixed currency.
 2. Default computer, printer and phone text is a neutral operational record. It does not impose a fixed service life, replacement price or prewritten liability consequence. The README instructs administrators to have binding wording reviewed before use.
@@ -21,7 +25,11 @@
 
 ## Files changed
 
-- `setup.php`, `plugin.xml`: version 1.6.8.
+- `setup.php`, `plugin.xml`: version 1.6.9 and strict CSP compliance declaration.
+- `src/Service/MailService.php`, `src/Controller/PdfController.php`, `src/Pdf/PdfBuilder.php`: per-record target-user READ authorization.
+- `src/Twig.php`, `setup.php`, `public/js/user-tab.js`, `templates/user/tab.html.twig`, `templates/config/page.html.twig`, `templates/partials/variable_hints.html.twig`: page-level User-tab JavaScript registration, CSP nonce and event-listener migration.
+- `src/UserTab.php`: entity-scoped visible-asset counts.
+- `src/Service/UpdateChecker.php`, `src/Service/ConfigService.php`, `hook.php`, `templates/config/tab_general.html.twig`: administrator opt-out for GitHub release checks.
 - `hook.php`: neutral first-install schema defaults, keep policy preserved.
 - `src/Pdf/PdfBuilder.php`: neutral currency/service-life fallbacks and demo output.
 - `src/Service/ConfigService.php`, `templates/config/tab_general.html.twig`: empty currency default.
@@ -42,7 +50,7 @@ php tests/test-pdf-rendering.php <GLPI checkout> <plugin path>
 phpunit --configuration phpunit.xml
 for po in locales/*.po; do msgfmt --check --check-format -o /tmp/$(basename "$po" .po).mo "$po"; done
 bash scripts/package.sh dist
-unzip -t dist/responsivas-1.6.8.zip
+unzip -t dist/responsivas-1.6.9.zip
 ```
 
 ## Environment limitations to record

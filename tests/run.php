@@ -5,6 +5,8 @@ use GlpiPlugin\Responsivas\Paths;
 use GlpiPlugin\Responsivas\Pdf\PdfBuilder;
 use GlpiPlugin\Responsivas\Service\PdfTempFileManager;
 use GlpiPlugin\Responsivas\Service\ConfigService;
+use GlpiPlugin\Responsivas\Service\UpdateChecker;
+use GlpiPlugin\Responsivas\UserTab;
 use GlpiPlugin\Responsivas\Utils;
 
 require_once __DIR__ . '/bootstrap.php';
@@ -60,17 +62,60 @@ $tests = [
         );
     },
 
-    'PDF address escapes markup and preserves the literal number sign' => static function () use ($assertSame, $private): void {
+    'PDF address escapes apostrophes and preserves the literal number sign' => static function () use ($assertSame, $private): void {
         $result = $private(
             PdfBuilder::class,
             'escapePdfAddress',
-            ['Calle #57 <script>alert(1)</script>']
+            ["Calle O'Hara #57 <script>alert(1)</script>"]
         );
         $assertSame(
-            'Calle <span>#</span>57 &lt;script&gt;alert(1)&lt;/script&gt;',
+            'Calle O&#039;Hara <span>#</span>57 &lt;script&gt;alert(1)&lt;/script&gt;',
             $result,
             'Address must be safe for TCPDF HTML rendering.'
         );
+    },
+
+    'Target-user authorization uses per-record READ permission' => static function () use ($assertTrue, $assertFalse): void {
+        CommonDBTM::$records = [
+            70 => ['fields' => ['id' => 70, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+            71 => ['fields' => ['id' => 71, 'entities_id' => 2], 'viewable' => true, 'can_read' => false],
+        ];
+        $visibleUser = new User();
+        $hiddenUser = new User();
+        $assertTrue($visibleUser->getFromDB(70) && $visibleUser->can(70, READ), 'A target user with per-record READ must be accepted.');
+        $assertTrue($hiddenUser->getFromDB(71) && $hiddenUser->canView(), 'The fixture models a class-level canView() success.');
+        $assertFalse($hiddenUser->can(71, READ), 'A target user outside the viewer scope must be rejected by can($id, READ).');
+    },
+
+    'User-tab badge counts include only readable assets in accessible entities' => static function () use ($assertSame, $private): void {
+        CommonDBTM::$records = [
+            81 => ['fields' => ['id' => 81, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => true],
+            82 => ['fields' => ['id' => 82, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 2], 'viewable' => true],
+            83 => ['fields' => ['id' => 83, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => false],
+            84 => ['fields' => ['id' => 84, 'users_id' => 100, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => true],
+            85 => ['fields' => ['id' => 85, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 0], 'viewable' => true],
+        ];
+        Session::$allowedEntities = [1];
+        $count = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
+        $assertSame(1, $count, 'The badge must omit cross-entity, unreadable and denied-root assets.');
+    },
+
+    'User-tab badge counts respect allowed and denied root entity access' => static function () use ($assertSame, $private): void {
+        CommonDBTM::$records = [
+            86 => ['fields' => ['id' => 86, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 0], 'viewable' => true],
+        ];
+
+        Session::$allowedEntities = [1];
+        $deniedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
+        $assertSame(0, $deniedRootCount, 'An asset in entity zero must be excluded when the viewer cannot access the root entity.');
+
+        Session::$allowedEntities = [0];
+        $allowedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
+        $assertSame(1, $allowedRootCount, 'An asset in entity zero must be counted when the viewer can access the root entity.');
+    },
+
+    'Update checker respects the administrator opt-out' => static function () use ($assertSame): void {
+        $assertSame(null, UpdateChecker::latest(false), 'Disabled release checks must not contact GitHub or return a version.');
     },
 
     'PDF object authorization rejects missing records and invalid IDs' => static function () use ($assertSame, $private): void {
@@ -152,6 +197,7 @@ $tests = [
         $keys = $private(ConfigService::class, 'exportableKeys');
         $assertTrue(in_array('pc_inspection_title', $keys, true), 'Manual inspection configuration must be exportable.');
         $assertTrue(in_array('pho_return_footer_left_2', $keys, true), 'Manual return footer configuration must be exportable.');
+        $assertTrue(in_array('check_updates', $keys, true), 'The automatic update-check preference must be included in configuration backups.');
         $assertFalse(in_array('config_schema_version', $keys, true), 'Internal schema state must not be exportable.');
         $assertFalse(in_array('mail_password', $keys, true), 'Secrets must never enter the export allow-list.');
     },

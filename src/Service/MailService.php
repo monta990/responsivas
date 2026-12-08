@@ -157,7 +157,7 @@ if ($user_id <= 0) {
  * Cargar usuario
  * ============================ */
 $user = new \User();
-if (!$user->getFromDB($user_id) || !$user->canView()) {
+if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
    \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(__('User not found.', 'responsivas'), false, ERROR);
    return $redirect_user($user_id);
 }

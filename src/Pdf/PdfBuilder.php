@@ -59,7 +59,12 @@ class PdfBuilder
     */
    private static function escapePdfAddress(string $address): string
    {
-      return str_replace('#', '<span>#</span>', Utils::escape($address));
+      $parts = array_map(
+         static fn(string $part): string => Utils::escape($part),
+         explode('#', $address)
+      );
+
+      return implode('<span>#</span>', $parts);
    }
 
    /**
@@ -79,11 +84,6 @@ class PdfBuilder
    }
 
    /**
-    * @param class-string<\CommonDBTM> $itemClass
-    * @param list<array<string, mixed>> $rows
-    * @return list<array<string, mixed>>
-    */
-   /**
     * Create only the asset classes supported by Responsivas.
     *
     * @param class-string<\CommonDBTM> $itemClass
@@ -98,6 +98,13 @@ class PdfBuilder
       };
    }
 
+   /**
+    * Keep only rows the current viewer can read in accessible entities.
+    *
+    * @param class-string<\CommonDBTM> $itemClass
+    * @param list<array<string, mixed>> $rows
+    * @return list<array<string, mixed>>
+    */
    private static function filterViewableRows(string $itemClass, array $rows): array
    {
       $allowed = [];
@@ -1315,7 +1322,7 @@ HTML;
       self::validateTemplates('pc', $config);
 
       $user = new \User();
-      if (!$user->getFromDB($user_id) || !$user->canView()) {
+      if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
          throw new \RuntimeException(__('User not found.', 'responsivas'));
       }
 
@@ -1600,7 +1607,7 @@ Cuando se goce de periodo vacacional",
       self::validateTemplates('pri', $config);
 
       $user = new \User();
-      if (!$user->getFromDB($user_id) || !$user->canView()) {
+      if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
          throw new \RuntimeException(__('User not found.', 'responsivas'));
       }
 
@@ -1710,7 +1717,7 @@ $i++;
       self::validateTemplates('pho', $config);
 
       $user = new \User();
-      if (!$user->getFromDB($user_id) || !$user->canView()) {
+      if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
          throw new \RuntimeException(__('User not found.', 'responsivas'));
       }
 
@@ -2392,7 +2399,7 @@ HTML;
 
       // No validar plantillas aquí — si están vacías usamos demo igual
       $user = new \User();
-      if (!$user->getFromDB($user_id) || !$user->canView()) {
+      if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
          throw new \RuntimeException(__('User not found.', 'responsivas'));
       }
 

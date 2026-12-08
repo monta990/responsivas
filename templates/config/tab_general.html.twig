@@ -6,11 +6,15 @@
             <span class="text-muted small">{{ trans('Installed version') }}</span>
             <span class="badge bg-blue-lt text-blue">{{ currentPluginVersion }}</span>
 
-            <span class="text-muted small ms-md-2">{{ trans('Latest version on GitHub') }}</span>
-            {% if latestReleaseVersion %}
-                <span class="badge {{ updateAvailable ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green' }}">{{ latestReleaseVersion }}</span>
+            {% if updateChecksEnabled %}
+                <span class="text-muted small ms-md-2">{{ trans('Latest version on GitHub') }}</span>
+                {% if latestReleaseVersion %}
+                    <span class="badge {{ updateAvailable ? 'bg-yellow-lt text-yellow' : 'bg-green-lt text-green' }}">{{ latestReleaseVersion }}</span>
+                {% else %}
+                    <span class="badge bg-secondary-lt">{{ trans('Not available') }}</span>
+                {% endif %}
             {% else %}
-                <span class="badge bg-secondary-lt">{{ trans('Not available') }}</span>
+                <span class="text-muted small ms-md-2">{{ trans('Automatic update checks are disabled') }}</span>
             {% endif %}
 
             <a class="btn btn-sm btn-outline-primary ms-md-auto d-inline-flex align-items-center gap-1"
@@ -19,12 +23,19 @@
             </a>
         </div>
 
-        {% if updateAvailable %}
+        <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" id="check_updates" name="check_updates" value="1"
+                   {{ config.check_updates is not defined or config.check_updates == 1 ? 'checked' : '' }}>
+            <label class="form-check-label" for="check_updates">{{ trans('Check GitHub for new Responsivas releases') }}</label>
+            <div class="form-text">{{ trans('Disable this option to prevent automatic outbound requests to GitHub from the configuration page.') }}</div>
+        </div>
+
+        {% if updateChecksEnabled and updateAvailable %}
             <div class="alert alert-warning py-2 px-3 mt-2 mb-0 d-flex align-items-center">
                 <i class="ti ti-alert-triangle me-2"></i>
                 <div>{{ trans('A new version is available on GitHub: %s')|format(latestReleaseVersion) }}</div>
             </div>
-        {% elseif not latestReleaseVersion %}
+        {% elseif updateChecksEnabled and not latestReleaseVersion %}
             <div class="text-muted small mt-2 d-flex align-items-center">
                 <i class="ti ti-cloud-off me-1"></i>
                 <span>{{ trans('Could not check the latest version on GitHub.') }}</span>

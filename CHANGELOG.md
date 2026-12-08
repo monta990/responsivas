@@ -4,6 +4,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.9] — 2026-12-08
+
+### Security
+
+- **Per-record target-user authorization** — PDF generation and email delivery now require `User::can($userId, READ)` on the loaded target user, preventing the user-scope bypass caused by the class-level `canView()` check.
+- **GLPI Content Security Policy compatibility** — Added nonced Twig scripts, removed inline event handlers, registered a compatibility-aware `csp_nonce()` helper for Responsivas' custom Twig environment, and declared strict CSP compliance after adding source-contract tests.
+- **Entity-scoped User-tab counts** — Computer, printer and phone badges now count only assets the current viewer can read in accessible entities, matching PDF asset filtering.
+
+### Fixed
+
+- Corrected PDF address escaping so apostrophes and literal number signs render together without splitting HTML entities.
+- Temporary-directory creation failures now return the plugin's actionable flash message and redirect.
+- Corrected misplaced PHPDoc blocks and added an administrator-controlled switch to disable GitHub release checks.
+- Added regression coverage for target-user permissions, CSP contracts, entity-visible counts, address escaping and update-check opt-out.
+
 ## [1.6.8] — 2026-12-06
 
 ### Fixed

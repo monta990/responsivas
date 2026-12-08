@@ -59,6 +59,7 @@ function plugin_responsivas_getSchemaFields(): array {
    return [
       // ── General ──────────────────────────────────────── since v1, keep
       'timezone'             => ['default'=>date_default_timezone_get(), 'type'=>'string', 'since'=>'1',     'group'=>'general',   'migrate'=>'keep'],
+      'check_updates'         => ['default'=>1,                           'type'=>'bool',   'since'=>'1.6.9', 'group'=>'general',   'migrate'=>'keep'],
       'show_employee_number' => ['default'=>1,                           'type'=>'bool',   'since'=>'1',     'group'=>'general',   'migrate'=>'keep'],
       'show_qr'              => ['default'=>1,                           'type'=>'bool',   'since'=>'1',     'group'=>'general',   'migrate'=>'keep'],
       'company_name'         => ['default'=>'',                  'type'=>'string', 'since'=>'1',     'group'=>'general',   'migrate'=>'keep'],

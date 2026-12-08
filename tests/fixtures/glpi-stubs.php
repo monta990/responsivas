@@ -56,8 +56,14 @@ namespace {
         }
     }
 
+    if (!class_exists(CommonGLPI::class, false)) {
+        class CommonGLPI
+        {
+        }
+    }
+
     if (!class_exists(CommonDBTM::class, false)) {
-        class CommonDBTM
+        class CommonDBTM extends CommonGLPI
         {
             public static array $records = [];
             public array $fields = [];
@@ -79,6 +85,31 @@ namespace {
             public function canView(): bool
             {
                 return $this->testViewable;
+            }
+
+            public function can(int $id, int $right): bool
+            {
+                return (bool)(static::$records[$id]['can_read'] ?? static::$records[$id]['viewable'] ?? false);
+            }
+
+            public function find(array $criteria = []): array
+            {
+                $matches = [];
+                foreach (static::$records as $id => $record) {
+                    $fields = $record['fields'] ?? [];
+                    $fields['id'] ??= (int)$id;
+                    $visible = true;
+                    foreach ($criteria as $key => $value) {
+                        if (($fields[$key] ?? null) != $value) {
+                            $visible = false;
+                            break;
+                        }
+                    }
+                    if ($visible) {
+                        $matches[] = $fields;
+                    }
+                }
+                return $matches;
             }
         }
     }

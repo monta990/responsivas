@@ -6,7 +6,7 @@
   <strong>GLPI plugin — Automatically generates PDF responsibility documents and loan contracts for IT assets assigned to users</strong>
 </p>
 <p align="center">
-  <a href="https://github.com/monta990/responsivas/releases/latest" target="_blank"><img src="https://img.shields.io/badge/Version-1.6.8-blue" alt="Plugin version 1.6.8"></a>
+  <a href="https://github.com/monta990/responsivas/releases/latest" target="_blank"><img src="https://img.shields.io/badge/Version-1.6.9-blue" alt="Plugin version 1.6.8"></a>
   <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-12.0%2B-blue" alt="GLPI compatibility"></a>
   <a href="https://github.com/glpi-project/glpi" target="_blank"><img src="https://img.shields.io/badge/GLPI-11.0%2B-blue" alt="GLPI compatibility"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank"><img src="https://img.shields.io/badge/License-GPL%20v3%2B-green" alt="License"></a>
@@ -20,7 +20,7 @@
 
 **Responsivas** generates PDF responsibility documents and phone loan contracts for IT assets assigned to GLPI users. It also provides fixed, print-ready visual inspection and return forms for Computers, Printers and Phones.
 
-The plugin is designed to use the same codebase on **GLPI 11.x and GLPI 12.x** and follows the modern plugin architecture with PSR-4 classes, Symfony/GLPI Controllers and Twig templates.
+The plugin is designed to use the same codebase on **GLPI 11.x and GLPI 12.x** and follows the modern plugin architecture with PSR-4 classes, Symfony/GLPI Controllers and Twig templates. It is also CSP-compliant: on GLPI 11.0.15+ and 12.0.4+ it can participate in the instance-wide CSP; the same nonce-aware code path remains compatible with older supported releases where CSP is unavailable.
 
 Responsibility PDF generation from the User tab uses **POST requests protected by GLPI's CSRF protections** because successful PDF downloads are recorded in the target user's GLPI history. GLPI 11 uses its token-based mechanism; GLPI 12 validates browser origin headers. The standard GLPI asset URLs embedded in QR codes remain unchanged.
 
@@ -74,6 +74,8 @@ New installations start with neutral operational examples and no preselected com
 6. Open the Responsivas configuration and review the templates, document options, manual forms and email settings.
 
 On installation or update, the plugin clears the plugin-related Twig/locale cache required by its templates and translations.
+
+Automatic GitHub release checks can be disabled in **Responsivas → General → Plugin version**. When disabled, opening the configuration page does not contact GitHub to query the latest release.
 
 ## Secure temporary PDF storage on Windows
 

@@ -37,7 +37,7 @@ final class ConfigService
     private static function exportableKeys(): array
     {
         return [
-            'timezone', 'show_employee_number', 'show_qr', 'pdf_compression',
+            'timezone', 'check_updates', 'show_employee_number', 'show_qr', 'pdf_compression',
             'pdf_protection', 'watermark_text', 'watermark_opacity',
             'company_name', 'currency', 'testigo_1', 'testigo_2',
             'representante', 'cellphone_type_id',
@@ -162,7 +162,7 @@ final class ConfigService
         foreach ($data['configuration'] as $key => $value) {
             if (!isset($allowed[$key])) continue;
             if (in_array($key, [
-                'show_employee_number','show_qr','pdf_compression','pdf_protection',
+                'check_updates','show_employee_number','show_qr','pdf_compression','pdf_protection',
                 'pc_show_comodato_sigs','pri_show_comodato_sigs',
                 'pc_enable_visual_inspection','pc_enable_return_form',
                 'pri_enable_visual_inspection','pri_enable_return_form',
@@ -335,8 +335,8 @@ final class ConfigService
 $maxSize     = 500 * 1024;
 $allowedMime = ['image/png', 'image/jpeg'];
 $logoPath    = Paths::logoPath();
-$latestReleaseVersion = UpdateChecker::latest();
-$currentPluginVersion  = plugin_version_responsivas()['version'] ?? '1.6.8';
+$latestReleaseVersion = UpdateChecker::latest((int)($config['check_updates'] ?? 1) === 1);
+$currentPluginVersion  = plugin_version_responsivas()['version'] ?? PLUGIN_RESPONSIVAS_VERSION;
 $updateAvailable       = $latestReleaseVersion !== null && version_compare($latestReleaseVersion, $currentPluginVersion, '>');
 
 /* =====================================================
@@ -382,6 +382,7 @@ if (isset($_POST['update'])) {
             $tz = Utils::escape($_POST['timezone'] ?? '');
             return in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : 'America/Hermosillo';
         })(),
+        'check_updates'        => isset($_POST['check_updates']) ? 1 : 0,
         'show_employee_number' => isset($_POST['show_employee_number']),
         'show_qr'              => isset($_POST['show_qr']),
         'pdf_compression'      => isset($_POST['pdf_compression'])      ? 1 : 0,
@@ -619,6 +620,7 @@ echo Twig::env()->render('config/page.html.twig', [
     'currentPluginVersion' => $currentPluginVersion,
     'latestReleaseVersion' => $latestReleaseVersion,
     'updateAvailable'      => $updateAvailable,
+    'updateChecksEnabled'  => (int)($config['check_updates'] ?? 1) === 1,
     'has_logo'             => $hasLogo,
     'logo_url'             => Paths::logoUrl(),
     'logo_url_cached'      => Paths::logoUrl() . '?t=' . time(),

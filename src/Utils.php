@@ -11,9 +11,6 @@ final class Utils
     }
 
     /**
-     * GLPI 11 uses one-time form tokens; GLPI 12 handles CSRF without them.
-     */
-    /**
      * Escape a flash message before passing it to GLPI's HTML message renderer.
      *
      * @psalm-taint-escape html
@@ -27,6 +24,9 @@ final class Utils
         );
     }
 
+    /**
+     * GLPI 11 uses one-time form tokens; GLPI 12 handles CSRF without them.
+     */
     public static function csrfToken(bool $rotate = false): string
     {
         if (!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '>=')) {
