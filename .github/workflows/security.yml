@@ -101,46 +101,63 @@ jobs:
           COMPOSER_IPRESOLVE: "4"
         run: |
           # GLPI 12 pins ssddanbrown/htmldiff to an immutable Codeberg commit.
-          # Codeberg's archive endpoint is unreliable in Actions; seed that
-          # exact source revision locally so Composer never downloads its dist.
-          mkdir -p vendor/ssddanbrown
-          git clone --no-checkout https://codeberg.org/danb/HtmlDiff vendor/ssddanbrown/htmldiff
-          git -C vendor/ssddanbrown/htmldiff checkout --detach b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8
-          actual="$(git -C vendor/ssddanbrown/htmldiff rev-parse HEAD)"
-          test "$actual" = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
-          mkdir -p vendor/composer
-          php -r '
+          # Only provision it when the selected GLPI snapshot actually locks it.
+          htmldiff_required="$(php -r '
             $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
-            $lockedPackages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
-            $matches = array_values(array_filter(
-                $lockedPackages,
-                static fn (array $package): bool => ($package["name"] ?? null) === "ssddanbrown/htmldiff"
-            ));
-            if (count($matches) !== 1) {
-                fwrite(STDERR, "Expected exactly one locked ssddanbrown/htmldiff package.\n");
-                exit(1);
+            $packages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+            foreach ($packages as $package) {
+                if (($package["name"] ?? null) === "ssddanbrown/htmldiff") {
+                    echo "yes";
+                    exit(0);
+                }
             }
+            echo "no";
+          ')"
 
-            // Reuse the complete lock entry, including PSR-4 autoload metadata.
-            $package = $matches[0];
-            $package["version_normalized"] = "2.0.0.0";
-            $package["install-path"] = "../ssddanbrown/htmldiff";
-            $package["dev_requirement"] = false;
+          if [[ "$htmldiff_required" == "yes" ]]; then
+            echo "GLPI snapshot requires ssddanbrown/htmldiff; seeding its locked source revision."
+            mkdir -p vendor/ssddanbrown
+            git clone --no-checkout https://codeberg.org/danb/HtmlDiff vendor/ssddanbrown/htmldiff
+            git -C vendor/ssddanbrown/htmldiff checkout --detach b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8
+            actual="$(git -C vendor/ssddanbrown/htmldiff rev-parse HEAD)"
+            test "$actual" = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
 
-            $path = "vendor/composer/installed.json";
-            $data = is_file($path) ? json_decode(file_get_contents($path), true) : null;
-            if (!is_array($data)) {
-                $data = ["packages" => [], "dev" => true];
-            }
-            $packages = array_values(array_filter(
-                $data["packages"] ?? [],
-                static fn (array $installed): bool => ($installed["name"] ?? null) !== "ssddanbrown/htmldiff"
-            ));
-            $packages[] = $package;
-            $data["packages"] = $packages;
-            $data["dev"] = true;
-            file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
-          '
+            php -r '
+              $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
+              $lockedPackages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+              $matches = array_values(array_filter(
+                  $lockedPackages,
+                  static fn (array $package): bool => ($package["name"] ?? null) === "ssddanbrown/htmldiff"
+              ));
+              if (count($matches) !== 1) {
+                  fwrite(STDERR, "Expected exactly one locked ssddanbrown/htmldiff package.\\n");
+                  exit(1);
+              }
+
+              // Reuse the complete lock entry, including PSR-4 autoload metadata.
+              $package = $matches[0];
+              $package["version_normalized"] = "2.0.0.0";
+              $package["install-path"] = "../ssddanbrown/htmldiff";
+              $package["dev_requirement"] = false;
+
+              $path = "vendor/composer/installed.json";
+              $data = is_file($path) ? json_decode(file_get_contents($path), true) : null;
+              if (!is_array($data)) {
+                  $data = ["packages" => [], "dev" => true];
+              }
+              $packages = array_values(array_filter(
+                  $data["packages"] ?? [],
+                  static fn (array $installed): bool => ($installed["name"] ?? null) !== "ssddanbrown/htmldiff"
+              ));
+              $packages[] = $package;
+              $data["packages"] = $packages;
+              $data["dev"] = true;
+              file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+            '
+          else
+            echo "GLPI snapshot does not lock ssddanbrown/htmldiff; skipping the source seed."
+          fi
+
           max_attempts=3
           for attempt in $(seq 1 "$max_attempts"); do
             echo "Composer install attempt $attempt/$max_attempts"
