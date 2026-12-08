@@ -110,25 +110,33 @@ jobs:
           test "$actual" = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
           mkdir -p vendor/composer
           php -r '
+            $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
+            $lockedPackages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+            $matches = array_values(array_filter(
+                $lockedPackages,
+                static fn (array $package): bool => ($package["name"] ?? null) === "ssddanbrown/htmldiff"
+            ));
+            if (count($matches) !== 1) {
+                fwrite(STDERR, "Expected exactly one locked ssddanbrown/htmldiff package.\\n");
+                exit(1);
+            }
+
+            // Reuse the complete lock entry, including PSR-4 autoload metadata.
+            $package = $matches[0];
+            $package["version_normalized"] = "2.0.0.0";
+            $package["install-path"] = "../ssddanbrown/htmldiff";
+            $package["dev_requirement"] = false;
+
             $path = "vendor/composer/installed.json";
             $data = is_file($path) ? json_decode(file_get_contents($path), true) : null;
             if (!is_array($data)) {
                 $data = ["packages" => [], "dev" => true];
             }
-            $packages = $data["packages"] ?? [];
             $packages = array_values(array_filter(
-                $packages,
-                static fn (array $package): bool => ($package["name"] ?? null) !== "ssddanbrown/htmldiff"
+                $data["packages"] ?? [],
+                static fn (array $installed): bool => ($installed["name"] ?? null) !== "ssddanbrown/htmldiff"
             ));
-            $packages[] = [
-                "name" => "ssddanbrown/htmldiff",
-                "version" => "v2.0.0",
-                "version_normalized" => "2.0.0.0",
-                "type" => "library",
-                "install-path" => "../ssddanbrown/htmldiff",
-                "dev_requirement" => false,
-                "reference" => "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8",
-            ];
+            $packages[] = $package;
             $data["packages"] = $packages;
             $data["dev"] = true;
             file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
