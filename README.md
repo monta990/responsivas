@@ -98,7 +98,7 @@ icacls $path /grant:r 'IIS AppPool\GLPI:(OI)(CI)M' 'SYSTEM:(OI)(CI)F' 'BUILTIN\A
 
 Protect the parent directories as well, expose the environment variables to FastCGI, and recycle the IIS application pool. Do not set the verification flag until the ACLs have been checked. LOCALAPPDATA, USERPROFILE and a shared system temp directory are not accepted as proof of privacy.
 
-Expired 1.6.7 PDFs are deleted automatically only on POSIX when a still-recorded session ticket identifies a direct tempnam() file whose owner, mode, path, inode and PDF signature can be verified. On Windows, PHP cannot prove the historical NTFS ACL of a legacy tempnam() file; its expired session ticket is retained for administrator review. After verifying the exact recorded path and its ACL, remove only that file manually. The plugin never broadly sweeps legacy responsivas_* files; untracked leftovers also require manual review.
+Expired legacy PDFs are deleted automatically only on POSIX when a still-recorded session ticket identifies a direct tempnam() file whose owner, mode, path, inode and PDF signature can be verified. On Windows, PHP cannot prove the historical NTFS ACL of a legacy tempnam() file; its expired session ticket is retained for administrator review. After verifying the exact recorded path and its ACL, remove only that file manually. The plugin never broadly sweeps legacy responsivas_* files; untracked leftovers also require manual review.
 
 ## Manual visual inspection and return forms
 
