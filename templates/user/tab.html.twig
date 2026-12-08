@@ -9,10 +9,8 @@
 </style>
 
 {# ── Asset button macro ──────────────────────────────────── #}
-{% macro asset_button(count, url, icon, label, btn_class, tooltip_empty, user_id, csrf_token, text_class='') %}
-    {% set tooltip = count
-        ? 'Generate responsibility documents'|trans
-        : (tooltip_empty ?: 'No equipment assigned'|trans) %}
+{% macro asset_button(count, url, icon, label, btn_class, tooltip_empty, user_id, csrf_token, text_class = '') %}
+    {% set tooltip = count ? 'Generate responsibility documents'|trans : (tooltip_empty ? tooltip_empty : 'No equipment assigned'|trans) %}
     <span data-bs-toggle="tooltip" title="{{ tooltip }}" class="d-inline-block">
         {% if count %}
             <form method="post" action="{{ url }}" target="_blank" style="display:inline" data-resp-pdf-form="1">
@@ -56,14 +54,12 @@
 
     <div class="row g-3 justify-content-center mt-4 mb-3">
         {% set asset_groups = [
-            {key:'computers', count:counts.computers, url:computer_url, icon:'ti-device-desktop', label:trans('Computers'), btn:'btn btn-primary', inspection:config.pc_enable_visual_inspection, return_form:config.pc_enable_return_form, inspection_url:inspection_url ~ '&itemtype=Computer', return_url:return_url ~ '&itemtype=Computer'},
-            {key:'printers', count:counts.printers, url:printer_url, icon:'ti-printer', label:trans('Printers'), btn:'btn btn-secondary', inspection:config.pri_enable_visual_inspection, return_form:config.pri_enable_return_form, inspection_url:inspection_url ~ '&itemtype=Printer', return_url:return_url ~ '&itemtype=Printer'},
-            {key:'phones', count:counts.phones, url:phone_url, icon:'ti-device-mobile', label:trans('Phones'), btn:'btn btn-info', inspection:config.pho_enable_visual_inspection, return_form:config.pho_enable_return_form, inspection_url:inspection_url ~ '&itemtype=Phone', return_url:return_url ~ '&itemtype=Phone'}
+            {key: 'computers', count: counts.computers, url: computer_url, icon: 'ti-device-desktop', label: trans('Computers'), btn: 'btn btn-primary', inspection: config.pc_enable_visual_inspection, return_form: config.pc_enable_return_form, inspection_url: inspection_url ~ '&itemtype=Computer', return_url: return_url ~ '&itemtype=Computer'},
+            {key: 'printers', count: counts.printers, url: printer_url, icon: 'ti-printer', label: trans('Printers'), btn: 'btn btn-secondary', inspection: config.pri_enable_visual_inspection, return_form: config.pri_enable_return_form, inspection_url: inspection_url ~ '&itemtype=Printer', return_url: return_url ~ '&itemtype=Printer'},
+            {key: 'phones', count: counts.phones, url: phone_url, icon: 'ti-device-mobile', label: trans('Phones'), btn: 'btn btn-info', inspection: config.pho_enable_visual_inspection, return_form: config.pho_enable_return_form, inspection_url: inspection_url ~ '&itemtype=Phone', return_url: return_url ~ '&itemtype=Phone'}
         ] %}
         {% for group in asset_groups %}
-            {% set manual_btn_class = group.key == 'computers'
-                ? 'btn-primary'
-                : (group.key == 'printers' ? 'btn-secondary' : 'btn-info') %}
+            {% set manual_btn_class = group.key == 'computers' ? 'btn-primary' : (group.key == 'printers' ? 'btn-secondary' : 'btn-info') %}
             {% set manual_btn_text = 'text-dark' %}
             {% set asset_main_text = group.key == 'phones' ? 'text-dark' : '' %}
             <div class="col-lg-4 col-md-6">
@@ -87,9 +83,7 @@
                                 <i class="ti ti-map-pin me-1"></i>{{ trans('Visual condition') }}
                             </a>
                         {% else %}
-                            {% set inspection_tooltip = group.inspection
-                                ? trans('No equipment assigned')
-                                : trans('Not enabled') %}
+                            {% set inspection_tooltip = group.inspection ? trans('No equipment assigned') : trans('Not enabled') %}
                             <span data-bs-toggle="tooltip"
                                   title="{{ inspection_tooltip }}"
                                   class="d-inline-block">
@@ -106,9 +100,7 @@
                                 <i class="ti ti-package-export me-1"></i>{{ trans('Return') }}
                             </a>
                         {% else %}
-                            {% set return_tooltip = group.return_form
-                                ? trans('No equipment assigned')
-                                : trans('Not enabled') %}
+                            {% set return_tooltip = group.return_form ? trans('No equipment assigned') : trans('Not enabled') %}
                             <span data-bs-toggle="tooltip"
                                   title="{{ return_tooltip }}"
                                   class="d-inline-block">
@@ -133,7 +125,7 @@
                 </button>
             </span>
         {% else %}
-            {% set form_id  = 'form_email_resp_'  ~ user_id %}
+            {% set form_id = 'form_email_resp_' ~ user_id %}
             {% set modal_id = 'modal_email_resp_' ~ user_id %}
 
             <form id="{{ form_id }}" method="post"

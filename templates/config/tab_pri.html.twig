@@ -54,17 +54,17 @@
     <div class="card-body">
 
         {% include 'partials/variable_hints.html.twig' with {vars: {
-            '{nombre}':       trans('Full name of the assigned user'),
-            '{empresa}':      trans('Company'),
+            '{nombre}': trans('Full name of the assigned user'),
+            '{empresa}': trans('Company'),
             '{num_empleado}': trans('Employee number'),
-            '{activo}':       trans('Asset number'),
-            '{serie}':        trans('Serial number'),
-            '{marca}':        trans('Brand'),
-            '{modelo}':       trans('Model'),
-            '{tipo}':         trans('Type'),
-            '{estado}':       trans('Condition / Status'),
-            '{fecha}':        trans('Document date'),
-            '{lugar}':        trans('City, State, Country')
+            '{activo}': trans('Asset number'),
+            '{serie}': trans('Serial number'),
+            '{marca}': trans('Brand'),
+            '{modelo}': trans('Model'),
+            '{tipo}': trans('Type'),
+            '{estado}': trans('Condition / Status'),
+            '{fecha}': trans('Document date'),
+            '{lugar}': trans('City, State, Country')
         }} %}
 
         {% include 'partials/template_editor.html.twig' with {
@@ -84,7 +84,7 @@
 </div>
 
 <div class="card mt-2 rounded-0">
-    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-clipboard-text', title: trans('Inspection and return form templates') } %}
+    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-clipboard-text', title: trans('Inspection and return form templates')} %}
     <div class="card-body">
         <div class="fw-bold mb-2 d-flex align-items-center gap-2">
             <i class="ti ti-clipboard-check"></i>{{ trans('Manual forms') }}
