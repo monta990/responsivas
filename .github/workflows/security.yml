@@ -91,13 +91,37 @@ jobs:
 
       - name: Install GLPI development analysis tools
         working-directory: glpi
+        env:
+          COMPOSER_PROCESS_TIMEOUT: "0"
+          COMPOSER_HTTP_TIMEOUT: "180"
+          COMPOSER_HTTP_RETRY: "5"
+          COMPOSER_HTTP_RETRY_DELAY: "2"
+          COMPOSER_MAX_PARALLEL_HTTP: "4"
+          COMPOSER_IPRESOLVE: "4"
         run: |
-          composer install \
-            --no-interaction \
-            --prefer-dist \
-            --no-progress \
-            --ignore-platform-req=php+ \
-            --no-scripts
+          # Composer dependencies include packages hosted outside GitHub
+          # (including Codeberg). Retry transient gateway/stall errors rather
+          # than leaving the subsequent static-analysis steps without vendor/.
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
+            echo "Composer install attempt $attempt/$max_attempts"
+            if composer install \
+              --no-interaction \
+              --prefer-dist \
+              --no-progress \
+              --ignore-platform-req=php+ \
+              --no-scripts; then
+              exit 0
+            fi
+
+            if (( attempt < max_attempts )); then
+              echo "Composer install failed; retrying after transient dependency-download failure." >&2
+              sleep $((attempt * 10))
+            fi
+          done
+
+          echo "Composer dependency installation failed after $max_attempts attempts." >&2
+          exit 1
 
       - name: Generate GLPI TCPDF font assets (required by GLPI 12)
         if: matrix.glpi == '12.0'
@@ -215,7 +239,8 @@ jobs:
             --memory-limit=1G
 
       - name: Psalm security and taint analysis
-        if: always()
+        # Never invoke analysis tools when Composer could not provision vendor/.
+        if: success()
         working-directory: glpi
         run: |
           vendor/bin/psalm \
