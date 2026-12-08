@@ -776,6 +776,14 @@ msgstr ""
 msgid "Latest version on GitHub"
 msgstr ""
 
+#: templates/config/tab_general.html.twig:29
+msgid "Check GitHub for new Responsivas releases"
+msgstr ""
+
+#: templates/config/tab_general.html.twig:30
+msgid "Disable this option to prevent automatic outbound requests to GitHub from the configuration page."
+msgstr ""
+
 msgid "Not available"
 msgstr ""
 
