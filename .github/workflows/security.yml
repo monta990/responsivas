@@ -117,7 +117,7 @@ jobs:
                 static fn (array $package): bool => ($package["name"] ?? null) === "ssddanbrown/htmldiff"
             ));
             if (count($matches) !== 1) {
-                fwrite(STDERR, "Expected exactly one locked ssddanbrown/htmldiff package.\\n");
+                fwrite(STDERR, "Expected exactly one locked ssddanbrown/htmldiff package.\n");
                 exit(1);
             }
 
