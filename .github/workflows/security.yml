@@ -99,9 +99,39 @@ jobs:
           COMPOSER_MAX_PARALLEL_HTTP: "4"
           COMPOSER_IPRESOLVE: "4"
         run: |
-          # Composer dependencies include packages hosted outside GitHub
-          # (including Codeberg). Retry transient gateway/stall errors rather
-          # than leaving the subsequent static-analysis steps without vendor/.
+          # GLPI 12 pins ssddanbrown/htmldiff to an immutable Codeberg commit.
+          # Codeberg's archive endpoint is unreliable in Actions; seed that
+          # exact source revision locally so Composer never downloads its dist.
+          mkdir -p vendor/ssddanbrown
+          git clone --no-checkout https://codeberg.org/danb/HtmlDiff vendor/ssddanbrown/htmldiff
+          git -C vendor/ssddanbrown/htmldiff checkout --detach b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8
+          actual="$(git -C vendor/ssddanbrown/htmldiff rev-parse HEAD)"
+          test "$actual" = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
+          mkdir -p vendor/composer
+          php -r '
+            $path = "vendor/composer/installed.json";
+            $data = is_file($path) ? json_decode(file_get_contents($path), true) : null;
+            if (!is_array($data)) {
+                $data = ["packages" => [], "dev" => true];
+            }
+            $packages = $data["packages"] ?? [];
+            $packages = array_values(array_filter(
+                $packages,
+                static fn (array $package): bool => ($package["name"] ?? null) !== "ssddanbrown/htmldiff"
+            ));
+            $packages[] = [
+                "name" => "ssddanbrown/htmldiff",
+                "version" => "v2.0.0",
+                "version_normalized" => "2.0.0.0",
+                "type" => "library",
+                "install-path" => "../ssddanbrown/htmldiff",
+                "dev_requirement" => false,
+                "reference" => "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8",
+            ];
+            $data["packages"] = $packages;
+            $data["dev"] = true;
+            file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+          '
           max_attempts=3
           for attempt in $(seq 1 "$max_attempts"); do
             echo "Composer install attempt $attempt/$max_attempts"
@@ -115,7 +145,7 @@ jobs:
             fi
 
             if (( attempt < max_attempts )); then
-              echo "Composer install failed; retrying after transient dependency-download failure." >&2
+              echo "Composer install failed; retrying transient dependency downloads." >&2
               sleep $((attempt * 10))
             fi
           done
