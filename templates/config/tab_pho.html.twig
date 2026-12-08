@@ -39,27 +39,27 @@
     <div class="card-body">
 
         {% include 'partials/variable_hints.html.twig' with {vars: {
-            '{nombre}':             trans('User name'),
-            '{empresa}':            trans('Company'),
-            '{num_empleado}':       trans('Employee number'),
-            '{activo}':             trans('Asset number'),
-            '{serie_uuid}':         trans('UUID / Serial'),
-            '{imei}':               trans('IMEI'),
-            '{marca}':              trans('Brand'),
-            '{modelo}':             trans('Model'),
-            '{estado}':             trans('Condition'),
-            '{precio}':             trans('Purchase price'),
-            '{linea}':              trans('Line / mobile number'),
-            '{ram}':                trans('RAM'),
-            '{almacenamiento}':     trans('Storage'),
-            '{fecha}':              trans('Document date'),
-            '{hora}':               trans('Document time'),
-            '{lugar}':              trans('City, State, Country'),
-            '{direccion}':          trans('Entity address'),
-            '{cp}':                 trans('ZIP / Postal code'),
-            '{representante}':      trans('Representative name'),
-            '{testigo1}':           trans('Witness 1'),
-            '{testigo2}':           trans('Witness 2'),
+            '{nombre}': trans('User name'),
+            '{empresa}': trans('Company'),
+            '{num_empleado}': trans('Employee number'),
+            '{activo}': trans('Asset number'),
+            '{serie_uuid}': trans('UUID / Serial'),
+            '{imei}': trans('IMEI'),
+            '{marca}': trans('Brand'),
+            '{modelo}': trans('Model'),
+            '{estado}': trans('Condition'),
+            '{precio}': trans('Purchase price'),
+            '{linea}': trans('Line / mobile number'),
+            '{ram}': trans('RAM'),
+            '{almacenamiento}': trans('Storage'),
+            '{fecha}': trans('Document date'),
+            '{hora}': trans('Document time'),
+            '{lugar}': trans('City, State, Country'),
+            '{direccion}': trans('Entity address'),
+            '{cp}': trans('ZIP / Postal code'),
+            '{representante}': trans('Representative name'),
+            '{testigo1}': trans('Witness 1'),
+            '{testigo2}': trans('Witness 2'),
             '{clausula_vida_util}': trans('Useful life clause (auto-generated)')
         }} %}
 
@@ -92,7 +92,7 @@
 </div>
 
 <div class="card mt-2 rounded-0">
-    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-clipboard-text', title: trans('Inspection and return form templates') } %}
+    {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-clipboard-text', title: trans('Inspection and return form templates')} %}
     <div class="card-body">
         <div class="fw-bold mb-2 d-flex align-items-center gap-2">
             <i class="ti ti-clipboard-check"></i>{{ trans('Manual forms') }}
