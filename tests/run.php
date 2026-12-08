@@ -87,6 +87,30 @@ $tests = [
         $assertFalse($hiddenUser->can(71, READ), 'A target user outside the viewer scope must be rejected by can($id, READ).');
     },
 
+    'PDF preview production entry point rejects a target user without per-record READ' => static function () use ($assertSame, $assertTrue): void {
+        CommonDBTM::$records = [
+            71 => ['fields' => ['id' => 71, 'entities_id' => 2], 'viewable' => true, 'can_read' => false],
+        ];
+        User::$canCalls = [];
+
+        $failure = null;
+        try {
+            PdfBuilder::buildPreview('pc', 71, []);
+        } catch (RuntimeException $error) {
+            $failure = $error;
+        }
+
+        $assertTrue(
+            $failure instanceof RuntimeException && $failure->getMessage() === 'User not found.',
+            'The production preview entry point must reject a denied target user with its authorization error.'
+        );
+        $assertSame(
+            [[71, READ]],
+            User::$canCalls,
+            'PdfBuilder::buildPreview() must request READ permission for the exact target user ID.'
+        );
+    },
+
     'User-tab badge counts include only readable assets in accessible entities' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [
             81 => ['fields' => ['id' => 81, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => true],
