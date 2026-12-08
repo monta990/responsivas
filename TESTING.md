@@ -45,9 +45,8 @@ Build and inspect the exact installation archive:
 - Release: version/manifest/changelog consistency, production allow-list,
   required runtime files, image integrity and ZIP structure.
 - Static analysis: PHP lint with deprecated-syntax detection, GLPI-aware
-  PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The current 1.6.8
-  template baseline is 127 formatting findings; CI reports them and rejects
-  any increase until the templates are cleaned in a separate behavior-neutral change.
+  PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The security workflow
+  runs TwigCS as a zero-violation gate for both GLPI 11 and GLPI 12.
   PHPStan and Psalm findings are recorded per GLPI branch in
   .github/PHP-STATIC-ANALYSIS-BASELINE.md and remain diagnostic-only until
   triaged; they are not a clean analysis result.

@@ -90,6 +90,7 @@ jobs:
           coverage: none
 
       - name: Install GLPI development analysis tools
+        id: composer-install
         working-directory: glpi
         env:
           COMPOSER_PROCESS_TIMEOUT: "0"
@@ -159,6 +160,7 @@ jobs:
         run: bash tools/build_fonts.sh
 
       - name: Prepare plugin analysis workspace
+        id: prepare-analysis-workspace
         run: |
           mkdir -p glpi/plugins/responsivas
           cp -a setup.php hook.php src templates locales assets glpi/plugins/responsivas/
@@ -245,8 +247,9 @@ jobs:
             --memory-limit=1G
 
       - name: Psalm security and taint analysis
-        # Never invoke analysis tools when Composer could not provision vendor/.
-        if: success()
+        # Run whenever Composer and the plugin workspace are ready, even if an
+        # earlier independent lint or static-analysis check reported findings.
+        if: always() && !cancelled() && steps['composer-install'].outcome == 'success' && steps['prepare-analysis-workspace'].outcome == 'success'
         working-directory: glpi
         run: |
           vendor/bin/psalm \

@@ -137,6 +137,14 @@ namespace {
         class User extends CommonDBTM
         {
             public static string $rightname = 'user';
+            public static array $canCalls = [];
+
+            public function can(int $id, int $right): bool
+            {
+                self::$canCalls[] = [$id, $right];
+
+                return parent::can($id, $right);
+            }
         }
     }
 
