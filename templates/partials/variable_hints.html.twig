@@ -14,10 +14,9 @@
         </span>
         {% for tag, desc in vars %}
             {% if not loop.first %}<br>{% endif %}
-            <code class="me-1" style="cursor:pointer;"
+            <code class="me-1 resp-variable-tag" style="cursor:pointer;"
                   title="{{ desc }}"
-                  data-resp-var="{{ tag }}"
-                  onclick="responsivasInsertVar(this.dataset.respVar)">{{ tag }}</code> &mdash; {{ desc }}
+                  data-resp-var="{{ tag }}">{{ tag }}</code> &mdash; {{ desc }}
         {% endfor %}
     </div>
 </div>

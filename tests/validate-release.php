@@ -257,6 +257,7 @@ $requiredFiles = [
     'templates/partials/template_editor.html.twig',
     'templates/partials/variable_hints.html.twig',
     'templates/user/tab.html.twig',
+    'public/js/user-tab.js',
     'assets/schematics/computer_general.png',
     'assets/schematics/printer_general.png',
     'assets/schematics/phone_general.png',
@@ -273,7 +274,7 @@ foreach ($requiredFiles as $relative) {
     );
 }
 
-foreach (['src/Controller', 'src/Service', 'src/Pdf', 'templates/config', 'templates/partials', 'templates/user', 'locales', 'assets/schematics'] as $relative) {
+foreach (['src/Controller', 'src/Service', 'src/Pdf', 'templates/config', 'templates/partials', 'templates/user', 'public/js', 'locales', 'assets/schematics'] as $relative) {
     $expect(is_dir($root . '/' . $relative), sprintf('Published directory is missing: %s', $relative));
 }
 
@@ -331,6 +332,13 @@ $expect(str_contains($previewSource, 'Session::haveRight(\\Config::$rightname, U
 $expect(str_contains($mailController, "\$request->isMethod('POST')"), 'Mail endpoint must reject non-POST requests.');
 $expect(str_contains($resourceSource, 'Session::checkRight(\\Config::$rightname, UPDATE)'), 'Institutional logo resource must be protected by config permissions.');
 $expect(str_contains($pdfBuilder, '->canView()') && str_contains($pdfBuilder, 'haveAccessToEntity'), 'PDF asset queries must enforce item and entity visibility.');
+$mailServiceSource = $read('src/Service/MailService.php');
+$expect(
+    substr_count($pdfBuilder, '$user->can($user_id, READ)') >= 3
+        && str_contains($pdfSource, '$user->can($userId, READ)')
+        && str_contains($mailServiceSource, '$user->can($user_id, READ)'),
+    'Every PDF builder, the PDF controller and email handler must authorize the loaded target user with per-record READ.'
+);
 $expect(str_contains($pdfSource, 'random_bytes(32)'), 'PDF download tickets must use cryptographically strong tokens.');
 $expect(
     str_contains($pdfSource, 'expires')
@@ -338,6 +346,14 @@ $expect(
     'PDF tickets must be time-limited and serve only verified managed temporary files.'
 );
 $expect(str_contains($pdfSource, 'X-Content-Type-Options'), 'PDF responses must set nosniff.');
+$expect(
+    str_contains($pdfSource, 'createTemporaryPdf()')
+        && str_contains($pdfSource, 'addMessageAfterRedirect($e->getMessage(), false, ERROR)'),
+    'Temporary directory validation errors must be converted into an actionable flash message and redirect.'
+);
+$expect(str_contains($setup, "'csp_compliant' => true"), 'The plugin must strictly declare CSP compatibility after migrating owned scripts and handlers.');
+$twigSource = $read('src/Twig.php');
+$expect(str_contains($twigSource, "TwigFunction('csp_nonce'") && str_contains($twigSource, 'NonceContext::getServiceInstance()->getNonce()'), 'The plugin-owned Twig environment must expose GLPI request nonces.');
 $expect(str_contains($pdfSource, 'PdfTempFileManager::cleanupStaleFiles()'), 'PDF generation must clean orphaned files created by the plugin.');
 $tempFileManagerSource = $read('src/Service/PdfTempFileManager.php');
 $expect(
@@ -443,7 +459,53 @@ foreach (['tab_email', 'tab_general', 'tab_pc', 'tab_pri', 'tab_pho'] as $templa
 }
 $expect(str_contains($userTemplate, 'name="_glpi_csrf_token"'), 'User actions must include CSRF tokens.');
 $expect(str_contains($userTemplate, 'data-resp-pdf-form'), 'PDF generation form contract disappeared from the user tab.');
+$pageTemplate = $read('templates/config/page.html.twig');
+$variableHints = $read('templates/partials/variable_hints.html.twig');
+$generalTemplate = $read('templates/config/tab_general.html.twig');
+$userTabScript = $read('public/js/user-tab.js');
+$expect(str_contains($pageTemplate, '<script nonce="{{ csp_nonce() }}">'), 'Inline scripts in the Configuration view must carry a request-specific CSP nonce.');
+$expect(!str_contains($userTemplate, '<script'), 'The AJAX-loaded User tab must not include inline scripts whose nonce belongs to the fragment response.');
+$expect(
+    str_contains($setup, 'Hooks::ADD_JAVASCRIPT')
+        && str_contains($setup, 'user.form.php')
+        && str_contains($setup, "'js/user-tab.js'"),
+    'The User-tab behavior must load through GLPI on the parent User form page so it receives the document CSP nonce.'
+);
+$expect(
+    str_contains($userTemplate, 'data-resp-send="1"')
+        && str_contains($userTabScript, "document.addEventListener('click'")
+        && str_contains($userTabScript, "document.addEventListener('submit'"),
+    'The AJAX-loaded User tab must use page-level delegated email, PDF and form-submit handlers.'
+);
+$expect(str_contains($variableHints, 'data-resp-var=') && !str_contains($variableHints, 'onclick'), 'Variable insertion must use data attributes rather than inline onclick handlers.');
+$expect(str_contains($generalTemplate, 'name="check_updates"'), 'The General configuration tab must expose the update-check opt-out.');
+
+$cspScanRoots = ['src', 'templates', 'public'];
+foreach ($cspScanRoots as $scanRoot) {
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $scanRoot, FilesystemIterator::SKIP_DOTS));
+    foreach ($iterator as $fileInfo) {
+        if (!$fileInfo->isFile() || !in_array($fileInfo->getExtension(), ['php', 'twig', 'js'], true)) {
+            continue;
+        }
+        $source = file_get_contents($fileInfo->getPathname());
+        if (!is_string($source)) {
+            $expect(false, 'Unable to read CSP scan file: ' . $fileInfo->getPathname());
+            continue;
+        }
+        $relative = substr($fileInfo->getPathname(), strlen($root) + 1);
+        $expect(!preg_match('/\\bon[a-z]+\\s*=/i', $source), $relative . ' must not contain inline event-handler attributes.');
+        $expect(!preg_match('/javascript\\s*:/i', $source), $relative . ' must not contain javascript: URLs.');
+        $expect(!preg_match('/setAttribute\\s*\\(\\s*[\'\"]on[a-z]+/i', $source), $relative . ' must not generate inline handlers through setAttribute().');
+        $expect(!preg_match('/\\.attr\\s*\\(\\s*[\'\"]on[a-z]+/i', $source), $relative . ' must not generate inline handlers through attr().');
+        if ($fileInfo->getExtension() === 'twig') {
+            $expect(!preg_match('/<script\\b(?![^>]*\\bnonce\\s*=)[^>]*>/i', $source), $relative . ' contains a script tag without a CSP nonce.');
+        } else {
+            $expect(!preg_match('/<script\\b(?![^>]*\\bnonce\\s*=)[^>]*>/i', $source), $relative . ' must not emit a script tag without a CSP nonce.');
+        }
+    }
+}
 $expect(str_contains($hook, 'migrateConfig') && str_contains($hook, "'migrate'=>'keep'"), 'Configuration lifecycle must preserve the schema migration policy.');
+$expect(str_contains($hook, "'check_updates'") && str_contains($configSource, "'check_updates'"), 'The GitHub update opt-out must be persisted and migrated for existing installations.');
 $releaseWorkflow = $read('.github/workflows/release.yml');
 $expect(str_contains($releaseWorkflow, 'gh release upload') && str_contains($releaseWorkflow, 'sha256sum'), 'Published releases must receive the direct install ZIP and its checksum.');
 

@@ -2,7 +2,7 @@
 .form-text { color: var(--bs-secondary-color, var(--bs-body-color)); opacity: 0.80; }
 .resp-fmt-btn { padding: 1px 7px; font-size: 0.82em; line-height: 1.4; }
 </style>
-<script>
+<script nonce="{{ csp_nonce() }}">
 window._respLastField = null;
 document.addEventListener('focusin', function (e) {
     if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) {
@@ -23,7 +23,14 @@ window.responsivasInsertVar = function (tag) {
     }
 };
 document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.resp-fmt-btn');
+    var target = e.target instanceof Element ? e.target : e.target.parentElement;
+    var variable = target ? target.closest('[data-resp-var]') : null;
+    if (variable && typeof window.responsivasInsertVar === 'function') {
+        window.responsivasInsertVar(variable.dataset.respVar);
+        return;
+    }
+
+    var btn = target ? target.closest('.resp-fmt-btn') : null;
     if (!btn) return;
     var wrap = btn.dataset.wrap, wLen = wrap.length;
     var ae = document.activeElement;
@@ -61,16 +68,16 @@ window.previewLogo = function (input) {
         preview.classList.add('d-none'); infoLabel.classList.add('d-none'); return;
     }
     var reader = new FileReader();
-    reader.onload = function (e) {
+    reader.addEventListener('load', function (e) {
         var img = new Image();
-        img.onload = function () {
+        img.addEventListener('load', function () {
             preview.src = e.target.result;
             preview.classList.remove('d-none');
             infoLabel.textContent = {{ trans('Preview dimensions: ')|json_encode|raw }} + img.width + ' × ' + img.height + ' px · ' + {{ trans('Size: ')|json_encode|raw }} + (file.size / 1024).toFixed(2) + ' KB';
             infoLabel.classList.remove('d-none');
-        };
+        });
         img.src = e.target.result;
-    };
+    });
     reader.readAsDataURL(file);
 };
 document.addEventListener('DOMContentLoaded', function () {

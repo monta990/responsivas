@@ -12,12 +12,45 @@ class UserTab extends \CommonGLPI {
       return __('Responsivas', 'responsivas');
    }
 
-   /* =====================================================
-    * ÚNICO punto de acceso a los conteos (UNA VEZ)
-    * ===================================================== */
-    private static function getCounts(int $user_id): array {
-      global $DB;
+   /**
+    * Count only assets the current viewer can read, including entity scope.
+    *
+    * @param class-string<\CommonDBTM> $itemClass
+    * @param array<string, int> $criteria
+    */
+   private static function countViewableItems(string $itemClass, array $criteria): int
+   {
+      $item = match ($itemClass) {
+         \Computer::class => new \Computer(),
+         \Printer::class => new \Printer(),
+         \Phone::class => new \Phone(),
+         default => throw new \InvalidArgumentException('Unsupported asset type for badge count.'),
+      };
 
+      $count = 0;
+      foreach ($item->find($criteria) as $row) {
+         $id = (int)($row['id'] ?? 0);
+         if ($id <= 0 || !$item->getFromDB($id) || !$item->canView()) {
+            continue;
+         }
+
+         if (
+            array_key_exists('entities_id', $item->fields)
+            && !\Session::haveAccessToEntity((int)$item->fields['entities_id'])
+         ) {
+            continue;
+         }
+
+         $count++;
+      }
+
+      return $count;
+   }
+
+   /* =====================================================
+    * Visible asset badge counts
+    * ===================================================== */
+   private static function getCounts(int $user_id): array {
       if (isset(self::$cache[$user_id])) {
          return self::$cache[$user_id];
       }
@@ -25,29 +58,23 @@ class UserTab extends \CommonGLPI {
       $config            = \Config::getConfigurationValues('plugin_responsivas');
       $cellphone_type_id = (int)($config['cellphone_type_id'] ?? 0);
 
-      $computers = (int)($DB->request([
-         'COUNT' => 'total',
-         'FROM'  => 'glpi_computers',
-         'WHERE' => ['users_id' => $user_id, 'is_deleted' => 0],
-      ])->current()['total'] ?? 0);
+      $computers = self::countViewableItems(\Computer::class, [
+         'users_id' => $user_id,
+         'is_deleted' => 0,
+      ]);
 
-      $printers = (int)($DB->request([
-         'COUNT' => 'total',
-         'FROM'  => 'glpi_printers',
-         'WHERE' => ['users_id' => $user_id, 'is_deleted' => 0],
-      ])->current()['total'] ?? 0);
+      $printers = self::countViewableItems(\Printer::class, [
+         'users_id' => $user_id,
+         'is_deleted' => 0,
+      ]);
 
       $phones = 0;
       if ($cellphone_type_id > 0) {
-         $phones = (int)($DB->request([
-            'COUNT' => 'total',
-            'FROM'  => 'glpi_phones',
-            'WHERE' => [
-               'users_id'      => $user_id,
-               'is_deleted'    => 0,
-               'phonetypes_id' => $cellphone_type_id,
-            ],
-         ])->current()['total'] ?? 0);
+         $phones = self::countViewableItems(\Phone::class, [
+            'users_id' => $user_id,
+            'is_deleted' => 0,
+            'phonetypes_id' => $cellphone_type_id,
+         ]);
       }
 
       $data = [

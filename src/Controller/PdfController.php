@@ -124,7 +124,7 @@ final class PdfController extends AbstractController
         }
 
         $user = new \User();
-        if (!$user->getFromDB($userId) || !$user->canView()) {
+        if (!$user->getFromDB($userId) || !$user->can($userId, READ)) {
             throw new \Glpi\Exception\Http\AccessDeniedHttpException();
         }
 
@@ -153,7 +153,14 @@ final class PdfController extends AbstractController
         PdfTempFileManager::cleanupStaleFiles();
 
         $filename = $result['filename'];
-        $temporaryPdf = PdfTempFileManager::createTemporaryPdf();
+        try {
+            $temporaryPdf = PdfTempFileManager::createTemporaryPdf();
+        } catch (\RuntimeException $e) {
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
+            return new RedirectResponse(
+                rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/') . '/front/user.form.php?id=' . $userId
+            );
+        }
         $tempFile = $temporaryPdf['path'];
         $tempHandle = $temporaryPdf['handle'];
 

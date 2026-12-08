@@ -7,8 +7,12 @@ use GlpiPlugin\Responsivas\Paths;
 
 final class UpdateChecker
 {
-    public static function latest(): ?string
+    public static function latest(bool $enabled = true): ?string
     {
+        if (!$enabled) {
+            return null;
+        }
+
         $cacheDir = Paths::filesDir();
         $cache = $cacheDir . '/release_cache.json';
         $ttl = 21600;

@@ -210,24 +210,13 @@
                                 <i class="ti ti-x me-1"></i>{{ trans('Cancel') }}
                             </button>
                             <button type="button" class="btn btn-success text-white" id="btn_send_{{ form_id }}"
-                                    onclick="(function(btn){
-                                        var modal=document.getElementById('{{ modal_id }}');
-                                        var checks=modal.querySelectorAll('.resp-type-check:checked');
-                                        if(checks.length===0){
-                                            document.getElementById('warn_none_{{ user_id }}').classList.remove('d-none');
-                                            return;
-                                        }
-                                        btn.disabled=true;
-                                        var icon=btn.querySelector('i');
-                                        if(icon){icon.className='spinner-border spinner-border-sm me-1';icon.setAttribute('role','status');}
-                                        var names=['send_computers','send_printers','send_phones'];
-                                        var ids=['hidden_comp_{{ user_id }}','hidden_print_{{ user_id }}','hidden_phone_{{ user_id }}'];
-                                        names.forEach(function(name,i){
-                                            var chk=modal.querySelector('[name='+name+']:checked');
-                                            document.getElementById(ids[i]).value=chk?'1':'';
-                                        });
-                                        document.getElementById('{{ form_id }}').submit();
-                                    })(this)">
+                                    data-resp-send="1"
+                                    data-resp-modal-id="{{ modal_id }}"
+                                    data-resp-warning-id="warn_none_{{ user_id }}"
+                                    data-resp-form-id="{{ form_id }}"
+                                    data-resp-hidden-computers-id="hidden_comp_{{ user_id }}"
+                                    data-resp-hidden-printers-id="hidden_print_{{ user_id }}"
+                                    data-resp-hidden-phones-id="hidden_phone_{{ user_id }}">
                                 <i class="ti ti-send me-1"></i>{{ trans('Send by email') }}
                             </button>
                         </div>
@@ -242,59 +231,3 @@
     </div>
 
 </div><!-- /card -->
-
-<script>
-(function () {
-    if (typeof bootstrap !== 'undefined') {
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
-            if (!el.dataset.tooltipInit) {
-                new bootstrap.Tooltip(el);
-                el.dataset.tooltipInit = '1';
-            }
-        });
-    }
-
-    document.querySelectorAll('[data-resp-pdf-btn="1"]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var icon = btn.querySelector('i');
-            var origClass = icon ? icon.className : '';
-            if (icon) icon.className = 'spinner-border spinner-border-sm me-2';
-            btn.classList.add('disabled');
-            btn.setAttribute('aria-disabled', 'true');
-            setTimeout(function () {
-                btn.classList.remove('disabled');
-                btn.removeAttribute('aria-disabled');
-                if (icon) icon.className = origClass;
-            }, 5000);
-        });
-    });
-
-    // Keep the PDF request as a native form POST so the browser receives the
-    // server Content-Disposition filename. A Blob URL would replace that
-    // filename with a browser-generated UUID.
-    //
-    // GLPI 11 consumes a standalone CSRF token after a successful normal POST.
-    // The PDF form opens in a new tab, so refresh this source User tab shortly
-    // after the submission. The refreshed tab generates fresh dedicated tokens
-    // for the next click while the PDF response keeps its original filename.
-    document.querySelectorAll('form[data-resp-pdf-form="1"]').forEach(function (form) {
-        form.addEventListener('submit', function () {
-            if (form.dataset.respSubmitting === '1') {
-                return;
-            }
-
-            var button = form.querySelector('button[type="submit"]');
-            form.dataset.respSubmitting = '1';
-            if (button) {
-                button.disabled = true;
-            }
-
-            // target="_blank" sends the PDF to a new browsing context; reloading
-            // this tab therefore does not navigate away from the generated PDF.
-            window.setTimeout(function () {
-                window.location.reload();
-            }, 500);
-        });
-    });
-})();
-</script>

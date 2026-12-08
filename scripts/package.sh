@@ -56,6 +56,7 @@ cp -a \
 cp -a \
     "$ROOT/assets" \
     "$ROOT/locales" \
+    "$ROOT/public" \
     "$ROOT/src" \
     "$ROOT/templates" \
     "$PACKAGE_ROOT/"
