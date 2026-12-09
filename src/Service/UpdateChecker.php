@@ -53,7 +53,12 @@ final class UpdateChecker
                 . '?per_page=' . self::RELEASES_PER_PAGE
                 . '&page=' . $page;
             $json = @file_get_contents($url, false, $context, 0, 524288);
-            $status = self::responseStatus($http_response_header);
+
+            // The HTTP wrapper only populates this local variable after response
+            // headers arrive. A DNS/TLS/connection failure can leave it undefined.
+            $localVariables = get_defined_vars();
+            $responseHeaders = $localVariables['http_response_header'] ?? [];
+            $status = self::responseStatus(is_array($responseHeaders) ? $responseHeaders : []);
 
             if (!is_string($json) || $status !== 200) {
                 return $staleVersion;
@@ -65,16 +70,15 @@ final class UpdateChecker
             }
 
             $allReleases = array_merge($allReleases, $pageReleases);
-            if (self::selectLatestStableVersion($pageReleases) !== null) {
-                $version = self::selectLatestStableVersion($allReleases);
-                break;
-            }
 
             if (count($pageReleases) < self::RELEASES_PER_PAGE) {
                 break;
             }
         }
 
+        // Release order follows publication time, not semantic version order.
+        // Select only after scanning all available pages (or reaching the cap).
+        $version = self::selectLatestStableVersion($allReleases);
         if ($version === null) {
             return $staleVersion;
         }
