@@ -7,6 +7,9 @@ use GlpiPlugin\Responsivas\Paths;
 
 final class UpdateChecker
 {
+    private const RELEASES_URL = 'https://api.github.com/repos/monta990/responsivas/releases?per_page=30';
+    private const CACHE_TTL = 21600;
+
     public static function latest(bool $enabled = true): ?string
     {
         if (!$enabled) {
@@ -15,72 +18,131 @@ final class UpdateChecker
 
         $cacheDir = Paths::filesDir();
         $cache = $cacheDir . '/release_cache.json';
-        $ttl = 21600;
-        $staleVersion = null;
+        $staleVersion = self::readCachedVersion($cache);
 
-        if (is_file($cache) && is_readable($cache)) {
+        if ($staleVersion !== null) {
             $cached = json_decode((string)@file_get_contents($cache), true);
-            if (is_array($cached) && !empty($cached['version'])) {
-                $candidate = (string)$cached['version'];
-                if (preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/', $candidate)) {
-                    $staleVersion = $candidate;
-                    if (!empty($cached['checked_at']) && (time() - (int)$cached['checked_at']) < $ttl) {
-                        return $candidate;
-                    }
-                }
+            if (is_array($cached)
+                && isset($cached['checked_at'])
+                && (time() - (int)$cached['checked_at']) >= 0
+                && (time() - (int)$cached['checked_at']) < self::CACHE_TTL
+            ) {
+                return $staleVersion;
             }
         }
 
-        $url = 'https://api.github.com/repos/monta990/responsivas/releases/latest';
         $context = stream_context_create([
             'http' => [
                 'method' => 'GET',
-                'header' => "Accept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\n",
-                'timeout' => 4,
+                'header' => "Accept: application/vnd.github+json\r\nUser-Agent: Responsivas-GLPI-Plugin\r\nX-GitHub-Api-Version: 2022-11-28\r\n",
+                'timeout' => 5,
                 'ignore_errors' => true,
             ],
         ]);
 
-        $json = @file_get_contents($url, false, $context, 0, 65536);
-        $status = 0;
-        $localVariables = get_defined_vars();
-        $responseHeaders = $localVariables['http_response_header'] ?? [];
-        if (!is_array($responseHeaders)) {
-            $responseHeaders = [];
-        }
-        foreach ($responseHeaders as $header) {
-            if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $m)) {
-                $status = (int)$m[1];
-            }
-        }
-        if ($json === false || $status !== 200) {
+        $json = @file_get_contents(self::RELEASES_URL, false, $context, 0, 262144);
+        $status = self::responseStatus($http_response_header ?? []);
+        if (!is_string($json) || $status !== 200) {
             return $staleVersion;
         }
 
-        $data = json_decode($json, true);
-        if (!is_array($data) || empty($data['tag_name']) || !empty($data['draft']) || !empty($data['prerelease'])) {
+        $releases = json_decode($json, true);
+        if (!is_array($releases) || !array_is_list($releases)) {
             return $staleVersion;
         }
 
-        $version = preg_replace('/^[vV]/', '', trim((string)$data['tag_name']));
-        if (!is_string($version) || !preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+        $version = self::selectLatestStableVersion($releases);
+        if ($version === null) {
             return $staleVersion;
         }
 
-        if (!is_dir($cacheDir) && !@mkdir($cacheDir, 0750, true) && !is_dir($cacheDir)) {
-            return $version;
-        }
-
-        $payload = json_encode(['checked_at' => time(), 'version' => $version], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (is_string($payload)) {
-            $tmp = $cache . '.' . bin2hex(random_bytes(6)) . '.tmp';
-            if (@file_put_contents($tmp, $payload, LOCK_EX) !== false) {
-                @chmod($tmp, 0640);
-                if (!@rename($tmp, $cache)) {
-                    @unlink($tmp);
-                }
-            }
-        }
+        self::writeCache($cacheDir, $cache, $version);
         return $version;
+    }
+
+    /**
+     * @param mixed $releases
+     */
+    private static function selectLatestStableVersion(array $releases): ?string
+    {
+        $versions = [];
+        foreach ($releases as $release) {
+            if (!is_array($release) || !empty($release['draft']) || !empty($release['prerelease'])) {
+                continue;
+            }
+
+            $tag = trim((string)($release['tag_name'] ?? ''));
+            $version = preg_replace('/^[vV]/', '', $tag);
+            if (!is_string($version) || preg_match('/^\d+\.\d+\.\d+$/D', $version) !== 1) {
+                continue;
+            }
+
+            $versions[] = $version;
+        }
+
+        if ($versions === []) {
+            return null;
+        }
+
+        usort($versions, 'version_compare');
+        return $versions[count($versions) - 1];
+    }
+
+    /**
+     * @param mixed $headers
+     */
+    private static function responseStatus(array $headers): int
+    {
+        $status = 0;
+        foreach ($headers as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#i', (string)$header, $matches) === 1) {
+                $status = (int)$matches[1];
+            }
+        }
+
+        return $status;
+    }
+
+    private static function readCachedVersion(string $cache): ?string
+    {
+        if (!is_file($cache) || !is_readable($cache)) {
+            return null;
+        }
+
+        $cached = json_decode((string)@file_get_contents($cache), true);
+        if (!is_array($cached)) {
+            return null;
+        }
+
+        $candidate = (string)($cached['version'] ?? '');
+        return preg_match('/^\d+\.\d+\.\d+$/D', $candidate) === 1 ? $candidate : null;
+    }
+
+    private static function writeCache(string $cacheDir, string $cache, string $version): void
+    {
+        if (!is_dir($cacheDir) && !@mkdir($cacheDir, 0750, true) && !is_dir($cacheDir)) {
+            return;
+        }
+
+        $payload = json_encode(
+            ['checked_at' => time(), 'version' => $version],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        if (!is_string($payload)) {
+            return;
+        }
+
+        try {
+            $tmp = $cache . '.' . bin2hex(random_bytes(6)) . '.tmp';
+        } catch (\Throwable) {
+            return;
+        }
+
+        if (@file_put_contents($tmp, $payload, LOCK_EX) !== false) {
+            @chmod($tmp, 0640);
+            if (!@rename($tmp, $cache)) {
+                @unlink($tmp);
+            }
+        }
     }
 }
