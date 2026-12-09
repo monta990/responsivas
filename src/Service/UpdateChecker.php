@@ -41,7 +41,7 @@ final class UpdateChecker
         ]);
 
         $json = @file_get_contents(self::RELEASES_URL, false, $context, 0, 262144);
-        $status = self::responseStatus($http_response_header ?? []);
+        $status = self::responseStatus($http_response_header);
         if (!is_string($json) || $status !== 200) {
             return $staleVersion;
         }
@@ -60,9 +60,6 @@ final class UpdateChecker
         return $version;
     }
 
-    /**
-     * @param mixed $releases
-     */
     private static function selectLatestStableVersion(array $releases): ?string
     {
         $versions = [];
@@ -88,9 +85,6 @@ final class UpdateChecker
         return $versions[count($versions) - 1];
     }
 
-    /**
-     * @param mixed $headers
-     */
     private static function responseStatus(array $headers): int
     {
         $status = 0;
