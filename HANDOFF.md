@@ -16,9 +16,17 @@
 
 ## Summary
 
-1.6.10 adds per-record target-user READ authorization to PDF/email generation and completes the GLPI CSP migration. The Configuration page's inline scripts use the request nonce. User-tab behavior is loaded as a page-owned JavaScript asset through GLPI's JavaScript hook, so the AJAX-loaded tab does not depend on a fragment-request nonce. The custom Twig environment registers a compatibility-aware `csp_nonce()` function backed by GLPI's `NonceContext` service. The plugin declares `csp_compliant => true` only after these changes and release-contract tests are included.
+1.6.10 fixes automatic update detection by querying GitHub's published releases collection across paginated results and selecting the highest valid stable semantic version. Drafts, prereleases and malformed tags are ignored. The six-hour cache and administrator opt-out remain in place. The release also adds the missing automatic-update-disabled notice to the Spanish (Mexico), French, German and Italian catalogs, including their compiled translations. The configuration schema is unchanged.
+
+## Previous release context
+
+### 1.6.9
+
+1.6.9 adds per-record target-user READ authorization to PDF/email generation and completes the GLPI CSP migration. The Configuration page's inline scripts use the request nonce. User-tab behavior is loaded as a page-owned JavaScript asset through GLPI's JavaScript hook, so the AJAX-loaded tab does not depend on a fragment-request nonce. The custom Twig environment registers a compatibility-aware `csp_nonce()` function backed by GLPI's `NonceContext` service. The plugin declares `csp_compliant => true` only after these changes and release-contract tests are included.
 
 The General tab now includes an opt-out for automatic GitHub release checks. User-tab asset badges filter by the same item-level and entity visibility rules as PDF generation.
+
+### 1.6.8
 
 1. First-install defaults are now organization-neutral: no vendor/company default, fixed internal codes, revision dates, preselected GLPI users, or fixed currency.
 2. Default computer, printer and phone text is a neutral operational record. It does not impose a fixed service life, replacement price or prewritten liability consequence. The README instructs administrators to have binding wording reviewed before use.
