@@ -1563,3 +1563,7 @@ msgstr "Verantwortungs-PDF für %s heruntergeladen."
 #: src/Pdf/PdfBuilder.php
 msgid "Printer identification"
 msgstr "Druckeridentifikation"
+
+#: templates/config/tab_general.html.twig
+msgid "Automatic update checks are disabled"
+msgstr "Die automatische Aktualisierungsprüfung ist deaktiviert."
