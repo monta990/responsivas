@@ -1550,4 +1550,8 @@ msgstr "PDF de responsabilité pour %s téléchargé."
 
 #: src/Pdf/PdfBuilder.php
 msgid "Printer identification"
-msgstr "Identification de l’imprimante"\n#: templates/config/tab_general.html.twig\nmsgid "Automatic update checks are disabled"\nmsgstr "La vérification automatique des mises à jour est désactivée."\n
+msgstr "Identification de l’imprimante"
+
+#: templates/config/tab_general.html.twig
+msgid "Automatic update checks are disabled"
+msgstr "La vérification automatique des mises à jour est désactivée."
