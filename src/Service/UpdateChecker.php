@@ -52,6 +52,7 @@ final class UpdateChecker
             $url = self::RELEASES_URL
                 . '?per_page=' . self::RELEASES_PER_PAGE
                 . '&page=' . $page;
+            unset($http_response_header);
             $json = @file_get_contents($url, false, $context, 0, 524288);
 
             // The HTTP wrapper only populates this local variable after response
