@@ -76,7 +76,15 @@ if grep -Evq '^responsivas(/|$)' "$ARCHIVE_LIST"; then
     exit 1
 fi
 
-if grep -Eq '^responsivas/(config|user)[.]png
+if grep -Eq '^responsivas/(config|user)[.]png$' "$ARCHIVE_LIST"; then
+    echo "Marketplace screenshots config.png/user.png must not be included in the installation archive." >&2
+    exit 1
+fi
+
+if grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$' "$ARCHIVE_LIST"; then
+    echo "Development tooling or configuration was included in the installation archive." >&2
+    exit 1
+fi
 
 if grep -Eiq '(^|/)([.]DS_Store|Thumbs[.]db)$|[.](log|cache|tmp)$' "$ARCHIVE_LIST"; then
     echo "Unexpected local or temporary file found in the installation archive." >&2
