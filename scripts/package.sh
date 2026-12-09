@@ -40,17 +40,16 @@ PACKAGE_ROOT="$WORK_DIR/responsivas"
 mkdir -p "$PACKAGE_ROOT"
 
 # Explicit runtime allow-list: do not archive the repository root. Test suites,
-# CI workflows, local tooling and development documents must never be installed.
+# CI workflows, local tooling, development documents and marketplace screenshots
+# (config.png/user.png, referenced remotely by plugin.xml) are not runtime files.
 cp -a \
     "$ROOT/CHANGELOG.md" \
     "$ROOT/LICENSE" \
     "$ROOT/README.md" \
-    "$ROOT/config.png" \
     "$ROOT/hook.php" \
     "$ROOT/logo.png" \
     "$ROOT/plugin.xml" \
     "$ROOT/setup.php" \
-    "$ROOT/user.png" \
     "$PACKAGE_ROOT/"
 
 cp -a \
@@ -74,6 +73,38 @@ unzip -Z1 "$ARCHIVE" > "$ARCHIVE_LIST"
 
 if grep -Evq '^responsivas(/|$)' "$ARCHIVE_LIST"; then
     echo "Unexpected archive entry outside the responsivas/ root." >&2
+    exit 1
+fi
+
+if grep -Eq '^responsivas/(config|user)[.]pngif grep -Eq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)|^responsivas/(phpunit[.]xml|TESTING[.]md|composer[.](json|lock))$' "$ARCHIVE_LIST"; then
+    echo "Development tooling or configuration was included in the installation archive." >&2
+    exit 1
+fi
+
+if grep -Eiq '(^|/)([.]DS_Store|Thumbs[.]db)$|[.](log|cache|tmp)$' "$ARCHIVE_LIST"; then
+    echo "Unexpected local or temporary file found in the installation archive." >&2
+    exit 1
+fi
+
+for entry in \
+    responsivas/setup.php \
+    responsivas/hook.php \
+    responsivas/plugin.xml \
+    responsivas/src/Pdf/PdfBuilder.php \
+    responsivas/src/Service/PdfTempFileManager.php \
+    responsivas/src/Controller/PdfController.php \
+    responsivas/templates/user/tab.html.twig \
+    responsivas/locales/es_MX.mo \
+    responsivas/assets/schematics/computer_general.png
+do
+    if ! grep -qx "$entry" "$ARCHIVE_LIST"; then
+        echo "Required installation file missing from archive: $entry" >&2
+        exit 1
+    fi
+done
+echo "Created and validated $ARCHIVE"
+ "$ARCHIVE_LIST"; then
+    echo "Marketplace screenshots config.png/user.png must not be included in the installation archive." >&2
     exit 1
 fi
 
