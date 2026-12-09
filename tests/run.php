@@ -142,6 +142,33 @@ $tests = [
         $assertSame(null, UpdateChecker::latest(false), 'Disabled release checks must not contact GitHub or return a version.');
     },
 
+    'Update checker selects the highest stable published semantic version' => static function () use ($assertSame, $private): void {
+        $releases = [
+            ['tag_name' => '1.6.9', 'draft' => false, 'prerelease' => false],
+            ['tag_name' => '1.6.10', 'draft' => false, 'prerelease' => false],
+            ['tag_name' => '1.7.0-beta.1', 'draft' => false, 'prerelease' => true],
+            ['tag_name' => '9.9.9', 'draft' => true, 'prerelease' => false],
+            ['tag_name' => 'not-a-version', 'draft' => false, 'prerelease' => false],
+        ];
+        $assertSame(
+            '1.6.10',
+            $private(UpdateChecker::class, 'selectLatestStableVersion', [$releases]),
+            'The checker must compare semantic versions and ignore drafts, prereleases and malformed tags.'
+        );
+    },
+
+    'Update checker strips an optional v prefix from release tags' => static function () use ($assertSame, $private): void {
+        $releases = [
+            ['tag_name' => 'v1.6.8', 'draft' => false, 'prerelease' => false],
+            ['tag_name' => 'V1.6.9', 'draft' => false, 'prerelease' => false],
+        ];
+        $assertSame(
+            '1.6.9',
+            $private(UpdateChecker::class, 'selectLatestStableVersion', [$releases]),
+            'A v/V prefix must be removed before comparing stable versions.'
+        );
+    },
+
     'PDF object authorization rejects missing records and invalid IDs' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [];
         Session::$allowedEntities = [1];
