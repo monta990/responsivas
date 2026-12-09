@@ -1550,3 +1550,7 @@ msgstr "PDF della responsiva per %s scaricato."
 #: src/Pdf/PdfBuilder.php
 msgid "Printer identification"
 msgstr "Identificazione della stampante"
+
+#: templates/config/tab_general.html.twig
+msgid "Automatic update checks are disabled"
+msgstr "Il controllo automatico degli aggiornamenti è disattivato."
