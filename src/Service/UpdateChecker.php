@@ -7,8 +7,10 @@ use GlpiPlugin\Responsivas\Paths;
 
 final class UpdateChecker
 {
-    private const RELEASES_URL = 'https://api.github.com/repos/monta990/responsivas/releases?per_page=30';
+    private const RELEASES_URL = 'https://api.github.com/repos/monta990/responsivas/releases';
     private const CACHE_TTL = 21600;
+    private const RELEASES_PER_PAGE = 100;
+    private const MAX_RELEASE_PAGES = 10;
 
     public static function latest(bool $enabled = true): ?string
     {
@@ -40,18 +42,39 @@ final class UpdateChecker
             ],
         ]);
 
-        $json = @file_get_contents(self::RELEASES_URL, false, $context, 0, 262144);
-        $status = self::responseStatus($http_response_header);
-        if (!is_string($json) || $status !== 200) {
-            return $staleVersion;
+        $allReleases = [];
+        $version = null;
+
+        // GitHub sorts this collection newest first. Continue through pages while
+        // newer entries are only drafts/prereleases so a stable release is not
+        // hidden behind more than the first page of tags.
+        for ($page = 1; $page <= self::MAX_RELEASE_PAGES; $page++) {
+            $url = self::RELEASES_URL
+                . '&per_page=' . self::RELEASES_PER_PAGE
+                . '&page=' . $page;
+            $json = @file_get_contents($url, false, $context, 0, 524288);
+            $status = self::responseStatus($http_response_header);
+
+            if (!is_string($json) || $status !== 200) {
+                return $staleVersion;
+            }
+
+            $pageReleases = json_decode($json, true);
+            if (!is_array($pageReleases) || !array_is_list($pageReleases)) {
+                return $staleVersion;
+            }
+
+            $allReleases = array_merge($allReleases, $pageReleases);
+            if (self::selectLatestStableVersion($pageReleases) !== null) {
+                $version = self::selectLatestStableVersion($allReleases);
+                break;
+            }
+
+            if (count($pageReleases) < self::RELEASES_PER_PAGE) {
+                break;
+            }
         }
 
-        $releases = json_decode($json, true);
-        if (!is_array($releases) || !array_is_list($releases)) {
-            return $staleVersion;
-        }
-
-        $version = self::selectLatestStableVersion($releases);
         if ($version === null) {
             return $staleVersion;
         }
