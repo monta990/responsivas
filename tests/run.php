@@ -169,6 +169,29 @@ $tests = [
         );
     },
 
+    'Update checker compares stable versions across publication-ordered pages' => static function () use ($assertSame, $private): void {
+        $firstPage = [
+            ['tag_name' => '1.6.9', 'draft' => false, 'prerelease' => false],
+        ];
+        $secondPage = [
+            ['tag_name' => '1.6.10', 'draft' => false, 'prerelease' => false],
+        ];
+
+        $assertSame(
+            '1.6.10',
+            $private(UpdateChecker::class, 'selectLatestStableVersion', [array_merge($firstPage, $secondPage)]),
+            'The highest semantic version must win even when it appears on a later publication-ordered page.'
+        );
+    },
+
+    'Update checker handles a response with no HTTP headers' => static function () use ($assertSame, $private): void {
+        $assertSame(
+            0,
+            $private(UpdateChecker::class, 'responseStatus', [[]]),
+            'Missing HTTP response headers must be treated as an empty list.'
+        );
+    },
+
     'PDF object authorization rejects missing records and invalid IDs' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [];
         Session::$allowedEntities = [1];
