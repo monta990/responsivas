@@ -50,7 +50,7 @@ final class UpdateChecker
         // hidden behind more than the first page of tags.
         for ($page = 1; $page <= self::MAX_RELEASE_PAGES; $page++) {
             $url = self::RELEASES_URL
-                '?per_page=' . self::RELEASES_PER_PAGE
+                . '?per_page=' . self::RELEASES_PER_PAGE
                 . '&page=' . $page;
             $json = @file_get_contents($url, false, $context, 0, 524288);
             $status = self::responseStatus($http_response_header);
