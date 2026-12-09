@@ -4,6 +4,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.10] — 2026-12-09
+
+### Fixed
+
+- **GitHub release detection** — Query the published releases collection instead of relying on the mutable latest-release pointer; ignore drafts and prereleases, select the highest valid stable semantic version, and retain the six-hour cache plus administrator opt-out.
+- **Missing translation** — Add the disabled automatic update-check message to Spanish (Mexico), French, German and Italian catalogs.
+
 ## [1.6.9] — 2026-12-08
 
 ### Security
