@@ -27,8 +27,8 @@ Validate every translation catalog:
 Build and inspect the actual installation archive:
 
     bash scripts/package.sh dist
-    unzip -t dist/responsivas-1.6.9.zip
-    unzip -Z1 dist/responsivas-1.6.9.zip
+    unzip -t dist/responsivas-1.6.11.zip
+    unzip -Z1 dist/responsivas-1.6.11.zip
 
 ## Covered Responsivas behavior
 
@@ -41,8 +41,10 @@ Build and inspect the actual installation archive:
   manual-form switch preservation, institutional logo persistence and scoped
   Twig-cache invalidation.
 - Published manual inspection/return URL slugs and six PDF preview variants.
-- User/config permission and CSRF contracts, PDF ticket expiry, POST-only
-  mail action, protected logo resource and TCPDF footer-state restoration.
+- User/config permission and CSRF contracts, including behavioral checks that
+  GLPI 12/13 never call the legacy token API; CSP nonce resolution across the
+  legacy and GLPI 13 core APIs; PDF ticket expiry, POST-only mail action,
+  protected logo resource and TCPDF footer-state restoration.
 - PO/MO validity, language headers, placeholder formats and bundled PNG assets.
 - Release metadata, source layout and exclusion of development tooling from
   the plugin installation archive.

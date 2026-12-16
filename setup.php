@@ -16,7 +16,7 @@ if (!defined('GLPI_ROOT')) {
  */
 define('PLUGIN_RESPONSIVAS_VERSION', '1.6.10');
 define('PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0');
-define('PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99');
+define('PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99');
 
 /**
  * Inicialización del plugin.

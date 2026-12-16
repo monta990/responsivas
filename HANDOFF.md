@@ -1,4 +1,10 @@
-# HANDOFF — Responsivas 1.6.10
+# HANDOFF — Responsivas 1.6.11
+
+## 1.6.11 changes
+
+- Centralized the legacy CSRF token provider; GLPI 12+ returns an empty legacy token without invoking deprecated/removed core APIs.
+- Added a CSP nonce capability adapter: GLPI 11/12 continue to honor CspState, and GLPI 13 uses NonceContext without referencing the removed CspState class.
+- Added GLPI 13 as an experimental CI/PDF-rendering target pinned to 150f628e973aaa952cad980fb100292ba8d2cc66. Marketplace metadata still lists only GLPI 11 and GLPI 12. setup.php temporarily allows through 13.99 for controlled testing on a disposable instance.
 
 ## 1.6.10 changes
 
@@ -8,9 +14,9 @@
 ## Release identity
 
 - Plugin: Responsivas
-- Version: 1.6.10
+- Version: 1.6.11
 - Base: user-provided `responsivas-main.zip` corresponding to source version 1.6.7
-- GLPI compatibility declared: 11.0+ and 12.0+
+- Marketplace compatibility listed: GLPI 11.0+ and 12.0+; setup.php permits through 13.99 for pre-compatibility testing
 - PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12)
 - Configuration schema: 1 (intentionally unchanged)
 
@@ -38,7 +44,7 @@ The General tab now includes an opt-out for automatic GitHub release checks. Use
 
 ## Files changed
 
-- `setup.php`, `plugin.xml`: version 1.6.10 and strict CSP compliance declaration.
+- `setup.php`, `plugin.xml`: version 1.6.11 and strict CSP compliance declaration.
 - `src/Service/MailService.php`, `src/Controller/PdfController.php`, `src/Pdf/PdfBuilder.php`: per-record target-user READ authorization.
 - `src/Twig.php`, `setup.php`, `public/js/user-tab.js`, `templates/user/tab.html.twig`, `templates/config/page.html.twig`, `templates/partials/variable_hints.html.twig`: page-level User-tab JavaScript registration, CSP nonce and event-listener migration.
 - `src/UserTab.php`: entity-scoped visible-asset counts.
@@ -63,15 +69,15 @@ php tests/test-pdf-rendering.php <GLPI checkout> <plugin path>
 phpunit --configuration phpunit.xml
 for po in locales/*.po; do msgfmt --check --check-format -o /tmp/$(basename "$po" .po).mo "$po"; done
 bash scripts/package.sh dist
-unzip -t dist/responsivas-1.6.10.zip
+unzip -t dist/responsivas-1.6.11.zip
 ```
 
 ## Environment limitations to record
 
-The current build container has PHP 8.4.24 but does not include `intl`, `gd`, PHPUnit, Composer, `msgfmt` or a GLPI checkout. Therefore, local validation can cover the custom PHP CLI tests, install/update preservation tests, release contract checks, PHP syntax and ZIP packaging, but cannot execute full PHPUnit, real TCPDF rendering against GLPI 11/12, gettext recompilation or the multi-version PHP matrix. These must run in GitHub Actions or a provisioned GLPI test environment before publication.
+The current build container has PHP 8.4.24 but does not include `intl`, `gd`, PHPUnit, Composer, `msgfmt` or a GLPI checkout. Therefore, local validation can cover the custom PHP CLI tests, install/update preservation tests, release contract checks, PHP syntax and ZIP packaging, but cannot execute full PHPUnit, real TCPDF rendering against GLPI 11/12/13, gettext recompilation or the multi-version PHP matrix. These must run in GitHub Actions or a provisioned GLPI test environment before publication.
 
 ## Safety notes
 
 - No remote branch, tag, release or pull request was changed by this local build.
-- Install the ZIP on cloned GLPI 11 and GLPI 12 test instances first.
+- Install the ZIP on cloned GLPI 11 and GLPI 12 test instances first. Install it only on a disposable GLPI 13 development instance during this evaluation; GLPI 13 is not yet Marketplace-declared as compatible.
 - Review the sample templates with the organization's legal/compliance team before deploying binding forms.

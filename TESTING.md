@@ -22,8 +22,8 @@ Validate translation catalogs:
 Build and inspect the exact installation archive:
 
     bash scripts/package.sh dist
-    unzip -t dist/responsivas-1.6.9.zip
-    unzip -Z1 dist/responsivas-1.6.9.zip
+    unzip -t dist/responsivas-1.6.11.zip
+    unzip -Z1 dist/responsivas-1.6.11.zip
 
 ## Coverage areas
 
@@ -46,7 +46,7 @@ Build and inspect the exact installation archive:
   required runtime files, image integrity and ZIP structure.
 - Static analysis: PHP lint with deprecated-syntax detection, GLPI-aware
   PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The security workflow
-  runs TwigCS as a zero-violation gate for both GLPI 11 and GLPI 12.
+  runs TwigCS as a zero-violation gate for GLPI 11, GLPI 12 and the pinned GLPI 13 development snapshot.
   PHPStan and Psalm findings are recorded per GLPI branch in
   .github/PHP-STATIC-ANALYSIS-BASELINE.md and remain diagnostic-only until
   triaged; they are not a clean analysis result.
@@ -61,6 +61,8 @@ PHP 8.2–8.6 are blocking CI targets. PHP 8.7 remains experimental and non-bloc
 
 The isolated CLI tests do not claim to boot a full GLPI database, execute
 Symfony controllers over HTTP, or render a complete user-specific PDF from
-production GLPI records. GLPI 11 and GLPI 12 are included as separate
-static-analysis targets. Full live HTTP/PDF integration tests require a
-provisioned GLPI database and fixtures with real users, entities and assets.
+production GLPI records. GLPI 11 and GLPI 12 are the declared compatibility targets. The pinned GLPI 13
+main-branch snapshot is an experimental static-analysis and TCPDF/PDF target;
+it does not declare release compatibility. Full live HTTP/PDF integration
+tests require a provisioned GLPI database and fixtures with real users,
+entities and assets.

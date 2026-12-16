@@ -60,6 +60,8 @@ New installations start with neutral operational examples and no preselected com
 | TCPDF | Included with GLPI |
 | PHP extensions | `fileinfo`, `gd`, `intl`, `json` |
 
+**GLPI 13 testing:** `setup.php` temporarily permits versions through `13.99` so this build can be installed on a disposable GLPI 13 test instance. This is a pre-compatibility testing allowance only: `plugin.xml` continues to list GLPI 11 and GLPI 12, and GLPI 13 is not yet declared Marketplace-compatible.
+
 ## Installation
 
 1. Download the release ZIP.

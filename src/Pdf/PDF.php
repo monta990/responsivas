@@ -19,7 +19,7 @@ class PDF extends \TCPDF {
     /**
      * Extend TCPDF 7's local image/font allowlist with Responsivas paths.
      *
-     * GLPI 12 ships TCPDF 7, whose facade delegates local file access to
+     * GLPI 12+ ships TCPDF 7, whose facade delegates local file access to
      * tc-lib-file. Paths outside the engine defaults are rejected unless they
      * are explicitly trusted. Responsivas stores its bundled schematics in
      * the plugin directory and the configured logo in the GLPI plugin files
@@ -32,7 +32,7 @@ class PDF extends \TCPDF {
      */
     protected function fileAllowedPaths(): array
     {
-        // TCPDF 7 (used by GLPI 12) introduced the local file allowlist.
+        // TCPDF 7 (used by GLPI 12+) introduced the local file allowlist.
         // TCPDF 6.x (used by GLPI 11) has no such parent method; keep the
         // override inert there so the legacy image-loading behavior is
         // completely unchanged.

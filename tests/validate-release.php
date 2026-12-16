@@ -167,8 +167,16 @@ $expect(
 );
 $expect(
     str_contains($setup, "PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0'")
-        && str_contains($setup, "PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99'"),
-    'setup.php must retain the published GLPI 11/12 compatibility range.'
+        && str_contains($setup, "PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99'"),
+    'setup.php must allow GLPI 13 for controlled validation while retaining GLPI 11 as its minimum.'
+);
+$securityWorkflow = $read('.github/workflows/security.yml');
+$expect(
+    str_contains($securityWorkflow, 'glpi: "13.0"')
+        && str_contains($securityWorkflow, "matrix.glpi == '13.0'")
+        && str_contains($securityWorkflow, "matrix.glpi == '12.0' || matrix.glpi == '13.0'")
+        && str_contains($securityWorkflow, '150f628e973aaa952cad980fb100292ba8d2cc66'),
+    'GLPI 13 development must run as a pinned experimental CI target and generate TCPDF 7 fonts.'
 );
 $expect(
     preg_match('/<key>responsivas<\\/key>/', $pluginXml) === 1
@@ -232,10 +240,14 @@ $requiredFiles = [
     'src/Controller/PreviewController.php',
     'src/Controller/ResourceController.php',
     'src/Controller/ReturnController.php',
+    'src/Service/CspNonce.php',
+    'src/Service/CsrfToken.php',
     'src/Service/ConfigService.php',
     'src/Service/MailService.php',
     'src/Service/PdfTempFileManager.php',
     'src/Service/UpdateChecker.php',
+    'tests/Unit/CspNonceTest.php',
+    'tests/Unit/CsrfTokenTest.php',
     'locales/responsivas.pot',
     'locales/es_MX.po',
     'locales/es_MX.mo',
@@ -353,7 +365,25 @@ $expect(
 );
 $expect(str_contains($setup, "'csp_compliant' => true"), 'The plugin must strictly declare CSP compatibility after migrating owned scripts and handlers.');
 $twigSource = $read('src/Twig.php');
-$expect(str_contains($twigSource, "TwigFunction('csp_nonce'") && str_contains($twigSource, 'NonceContext::getServiceInstance()->getNonce()'), 'The plugin-owned Twig environment must expose GLPI request nonces.');
+$cspNonceSource = $read('src/Service/CspNonce.php');
+$csrfTokenSource = $read('src/Service/CsrfToken.php');
+$utilsSourceForCsrf = $read('src/Utils.php');
+$expect(
+    str_contains($twigSource, "TwigFunction('csp_nonce'")
+        && str_contains($twigSource, 'CspNonce::get()')
+        && str_contains($cspNonceSource, 'NonceContext::getServiceInstance()->getNonce()')
+        && str_contains($cspNonceSource, 'class_exists($legacyCspStateClass)')
+        && str_contains($cspNonceSource, "call_user_func([\$legacyCspStateClass, 'isEnabled'])"),
+    'The plugin-owned Twig environment must resolve nonces with legacy and GLPI 13 CSP APIs without statically depending on CspState.'
+);
+$expect(
+    str_contains($csrfTokenSource, "version_compare(\$glpiVersion, '12.0.0', '>=')")
+        && str_contains($utilsSourceForCsrf, 'CsrfToken::get($rotate)')
+        && str_contains($csrfTokenSource, "Session::class, 'getNewCSRFToken'")
+        && str_contains($csrfTokenSource, 'call_user_func($legacyTokenFactory, $rotate)')
+        && str_contains($csrfTokenSource, 'is_callable($legacyTokenFactory)'),
+    'Legacy CSRF token creation must be centralized and bypassed in GLPI 12+ while preserving GLPI 11 token rotation.'
+);
 $expect(str_contains($pdfSource, 'PdfTempFileManager::cleanupStaleFiles()'), 'PDF generation must clean orphaned files created by the plugin.');
 $tempFileManagerSource = $read('src/Service/PdfTempFileManager.php');
 $expect(

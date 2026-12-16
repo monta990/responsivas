@@ -25,17 +25,14 @@ final class Utils
     }
 
     /**
-     * GLPI 11 uses one-time form tokens; GLPI 12 handles CSRF without them.
+     * Keep the legacy form-token API isolated for GLPI 11.
+     *
+     * GLPI 12+ validates controller requests in the framework and must never
+     * call the deprecated or removed Session::getNewCSRFToken() API.
      */
     public static function csrfToken(bool $rotate = false): string
     {
-        if (!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '>=')) {
-            return '';
-        }
-
-        $factory = [\Session::class, 'getNewCSRFToken'];
-        $token = call_user_func($factory, $rotate);
-        return is_string($token) ? $token : '';
+        return \GlpiPlugin\Responsivas\Service\CsrfToken::get($rotate);
     }
 
     public static function dateToText(mixed $fecha, ?string $timezone = null): string

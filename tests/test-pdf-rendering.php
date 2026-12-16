@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Real TCPDF smoke test against the TCPDF version bundled by each supported
- * GLPI branch (GLPI 11 and GLPI 12). No database or production files are used.
+ * Real TCPDF smoke test against GLPI 11, GLPI 12 and the pinned GLPI 13
+ * development test target. GLPI 13 remains experimental and is not yet
+ * advertised as a supported plugin version. No production records are used.
  *
  * Usage:
  *   php tests/test-pdf-rendering.php /path/to/glpi /path/to/glpi/plugins/responsivas

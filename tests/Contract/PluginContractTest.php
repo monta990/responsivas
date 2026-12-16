@@ -66,18 +66,38 @@ final class PluginContractTest extends TestCase
         }
     }
 
-    public function testGlpi11AndGlpi12CompatibilityDeclarationsArePreserved(): void
+    public function testGlpi11AndGlpi12MarketplaceDeclarationsArePreserved(): void
     {
         $setup = (string)file_get_contents($this->root . '/setup.php');
         $xml = simplexml_load_file($this->root . '/plugin.xml');
 
         self::assertInstanceOf(SimpleXMLElement::class, $xml);
         self::assertStringContainsString("PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0'", $setup);
-        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99'", $setup);
+        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99'", $setup);
 
         $xmlSource = (string)file_get_contents($this->root . '/plugin.xml');
         self::assertStringContainsString('<compatibility>~11.0</compatibility>', $xmlSource);
         self::assertStringContainsString('<compatibility>~12.0</compatibility>', $xmlSource);
+    }
+
+    public function testGlpi13IsCoveredByExperimentalCiWithoutBeingAdvertisedYet(): void
+    {
+        $setup = (string)file_get_contents($this->root . '/setup.php');
+        $xml = (string)file_get_contents($this->root . '/plugin.xml');
+        $workflow = (string)file_get_contents($this->root . '/.github/workflows/security.yml');
+
+        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99'", $setup);
+        self::assertStringNotContainsString('<compatibility>~13.0</compatibility>', $xml);
+        self::assertStringContainsString('glpi: "13.0"', $workflow);
+        self::assertStringContainsString('150f628e973aaa952cad980fb100292ba8d2cc66', $workflow);
+    }
+
+    public function testCsrfAndCspCompatibilityAdaptersArePublished(): void
+    {
+        self::assertFileExists($this->root . '/src/Service/CsrfToken.php');
+        self::assertFileExists($this->root . '/src/Service/CspNonce.php');
+        self::assertFileExists($this->root . '/tests/Unit/CsrfTokenTest.php');
+        self::assertFileExists($this->root . '/tests/Unit/CspNonceTest.php');
     }
 
     public function testOriginalEnglishAndLocalizedInspectionAndReturnRoutesRemainAvailable(): void
