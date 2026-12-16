@@ -47,7 +47,6 @@ cp -a \
     "$ROOT/README.md" \
     "$ROOT/hook.php" \
     "$ROOT/logo.png" \
-    "$ROOT/plugin.xml" \
     "$ROOT/setup.php" \
     "$PACKAGE_ROOT/"
 
@@ -75,8 +74,8 @@ if grep -Evq '^responsivas(/|$)' "$ARCHIVE_LIST"; then
     exit 1
 fi
 
-if grep -Eq '^responsivas/(config|user)[.]png$' "$ARCHIVE_LIST"; then
-    echo "Marketplace screenshots config.png/user.png must not be included in the installation archive." >&2
+if grep -Eiq '(^|/)(config|user)[.]png$|(^|/)plugin[.]xml$' "$ARCHIVE_LIST"; then
+    echo "The installable ZIP must exclude repository screenshots config.png/user.png and Marketplace metadata plugin.xml." >&2
     exit 1
 fi
 
@@ -93,7 +92,6 @@ fi
 for entry in \
     responsivas/setup.php \
     responsivas/hook.php \
-    responsivas/plugin.xml \
     responsivas/src/Pdf/PdfBuilder.php \
     responsivas/src/Service/PdfTempFileManager.php \
     responsivas/src/Service/CsrfToken.php \
