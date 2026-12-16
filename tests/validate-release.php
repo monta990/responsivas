@@ -233,6 +233,8 @@ $requiredFiles = [
     'src/Controller/ResourceController.php',
     'src/Controller/ReturnController.php',
     'src/Service/ConfigService.php',
+    'src/Service/CsrfToken.php',
+    'src/Service/CspNonce.php',
     'src/Service/MailService.php',
     'src/Service/PdfTempFileManager.php',
     'src/Service/UpdateChecker.php',
@@ -352,8 +354,25 @@ $expect(
     'Temporary directory validation errors must be converted into an actionable flash message and redirect.'
 );
 $expect(str_contains($setup, "'csp_compliant' => true"), 'The plugin must strictly declare CSP compatibility after migrating owned scripts and handlers.');
+$csrfTokenSource = $read('src/Service/CsrfToken.php');
+$cspNonceSource = $read('src/Service/CspNonce.php');
+$utilsSource = $read('src/Utils.php');
+$userTabSource = $read('src/UserTab.php');
+$expect(
+    str_contains($csrfTokenSource, "version_compare(\$glpiVersion, '12.0.0', '>=')")
+        && str_contains($csrfTokenSource, 'Session::getNewCSRFToken')
+        && !str_contains($utilsSource, 'getNewCSRFToken')
+        && !str_contains($userTabSource, 'Utils::csrfToken'),
+    'The legacy GLPI 11 CSRF token API must be isolated in the version-aware provider.'
+);
+$expect(
+    str_contains($cspNonceSource, 'class_exists(CspState::class)')
+        && str_contains($cspNonceSource, 'class_exists(NonceContext::class)')
+        && str_contains($cspNonceSource, 'NonceContext::getServiceInstance()->getNonce()'),
+    'CSP nonce resolution must support GLPI 13 without CspState and preserve GLPI 11/12 state checks.'
+);
 $twigSource = $read('src/Twig.php');
-$expect(str_contains($twigSource, "TwigFunction('csp_nonce'") && str_contains($twigSource, 'NonceContext::getServiceInstance()->getNonce()'), 'The plugin-owned Twig environment must expose GLPI request nonces.');
+$expect(str_contains($twigSource, "TwigFunction('csp_nonce'") && str_contains($twigSource, 'CspNonce::get()'), 'The plugin-owned Twig environment must expose GLPI request nonces.');
 $expect(str_contains($pdfSource, 'PdfTempFileManager::cleanupStaleFiles()'), 'PDF generation must clean orphaned files created by the plugin.');
 $tempFileManagerSource = $read('src/Service/PdfTempFileManager.php');
 $expect(

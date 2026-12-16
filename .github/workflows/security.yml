@@ -34,6 +34,8 @@ jobs:
             php: "8.2"
           - glpi: "12.0"
             php: "8.3"
+          - glpi: "13.0"
+            php: "8.3"
 
     steps:
       # PR source is checked in an unprivileged job: no repository secrets,
@@ -64,6 +66,15 @@ jobs:
           path: glpi
           persist-credentials: false
 
+      - name: Checkout trusted GLPI 13.0 development snapshot
+        if: matrix.glpi == '13.0'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: glpi-project/glpi
+          ref: 150f628e973aaa952cad980fb100292ba8d2cc66
+          path: glpi
+          persist-credentials: false
+
       - name: Verify pinned GLPI source revision
         env:
           GLPI_MATRIX_VERSION: ${{ matrix.glpi }}
@@ -71,6 +82,7 @@ jobs:
           case "$GLPI_MATRIX_VERSION" in
             "11.0") expected="5bda16042f138ea30eba813a4d6b07a2b917197b" ;;
             "12.0") expected="d8865c45048e47ea4a9f042aeb90ecfc1eb880f3" ;;
+            "13.0") expected="150f628e973aaa952cad980fb100292ba8d2cc66" ;;
             *) echo "Unsupported GLPI matrix version: $GLPI_MATRIX_VERSION" >&2; exit 1 ;;
           esac
 
@@ -179,8 +191,8 @@ jobs:
           echo "Composer dependency installation failed after $max_attempts attempts." >&2
           exit 1
 
-      - name: Generate GLPI TCPDF font assets (required by GLPI 12)
-        if: matrix.glpi == '12.0'
+      - name: Generate GLPI TCPDF font assets (required by TCPDF 7)
+        if: matrix.glpi != '11.0'
         working-directory: glpi
         run: bash tools/build_fonts.sh
 
@@ -235,6 +247,11 @@ jobs:
           php "$GITHUB_WORKSPACE/tests/test-pdf-rendering.php" \
             "$GITHUB_WORKSPACE/glpi" \
             "$GITHUB_WORKSPACE/glpi/plugins/responsivas"
+
+      - name: Smoke-test GLPI core CSRF and CSP APIs
+        run: |
+          php "$GITHUB_WORKSPACE/tests/test-glpi-security.php" \
+            "$GITHUB_WORKSPACE/glpi"
 
       - name: PHP lint with deprecated syntax detection
         working-directory: glpi

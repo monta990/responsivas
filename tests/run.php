@@ -146,12 +146,13 @@ $tests = [
         $releases = [
             ['tag_name' => '1.6.9', 'draft' => false, 'prerelease' => false],
             ['tag_name' => '1.6.10', 'draft' => false, 'prerelease' => false],
+            ['tag_name' => '1.6.11', 'draft' => false, 'prerelease' => false],
             ['tag_name' => '1.7.0-beta.1', 'draft' => false, 'prerelease' => true],
             ['tag_name' => '9.9.9', 'draft' => true, 'prerelease' => false],
             ['tag_name' => 'not-a-version', 'draft' => false, 'prerelease' => false],
         ];
         $assertSame(
-            '1.6.10',
+            '1.6.11',
             $private(UpdateChecker::class, 'selectLatestStableVersion', [$releases]),
             'The checker must compare semantic versions and ignore drafts, prereleases and malformed tags.'
         );

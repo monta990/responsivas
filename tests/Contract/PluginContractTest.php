@@ -20,6 +20,8 @@ final class PluginContractTest extends TestCase
                 'hook.php',
                 'plugin.xml',
                 'src',
+                'src/Service/CsrfToken.php',
+                'src/Service/CspNonce.php',
                 'templates',
                 'locales',
                 'assets',
@@ -78,6 +80,46 @@ final class PluginContractTest extends TestCase
         $xmlSource = (string)file_get_contents($this->root . '/plugin.xml');
         self::assertStringContainsString('<compatibility>~11.0</compatibility>', $xmlSource);
         self::assertStringContainsString('<compatibility>~12.0</compatibility>', $xmlSource);
+    }
+
+    public function testLegacyCsrfTokenApiIsIsolatedBehindTheVersionAwareProvider(): void
+    {
+        $csrf = (string) file_get_contents($this->root . '/src/Service/CsrfToken.php');
+        $utils = (string) file_get_contents($this->root . '/src/Utils.php');
+        $userTab = (string) file_get_contents($this->root . '/src/UserTab.php');
+        $configService = (string) file_get_contents($this->root . '/src/Service/ConfigService.php');
+
+        self::assertStringContainsString("version_compare(\$glpiVersion, '12.0.0', '>=')", $csrf);
+        self::assertStringContainsString('Session::getNewCSRFToken', $csrf);
+        self::assertStringNotContainsString('getNewCSRFToken', $utils);
+        self::assertStringNotContainsString('Utils::csrfToken', $userTab);
+        self::assertStringNotContainsString('Utils::csrfToken', $configService);
+        self::assertStringContainsString('CsrfToken::get(true)', $userTab);
+        self::assertStringContainsString('CsrfToken::get()', $configService);
+    }
+
+    public function testCspNonceProviderSupportsTheGlpi13CoreWithoutCspState(): void
+    {
+        $twig = (string) file_get_contents($this->root . '/src/Twig.php');
+        $nonce = (string) file_get_contents($this->root . '/src/Service/CspNonce.php');
+
+        self::assertStringContainsString('CspNonce::get()', $twig);
+        self::assertStringContainsString('class_exists(CspState::class)', $nonce);
+        self::assertStringContainsString('class_exists(NonceContext::class)', $nonce);
+        self::assertStringContainsString("call_user_func([CspState::class, 'isEnabled'])", $nonce);
+        self::assertStringContainsString('NonceContext::getServiceInstance()->getNonce()', $nonce);
+    }
+
+    public function testGlpi13IsAnExperimentalCiTargetNotPublishedCompatibilityYet(): void
+    {
+        $workflow = (string) file_get_contents($this->root . '/.github/workflows/security.yml');
+        $setup = (string) file_get_contents($this->root . '/setup.php');
+        $pluginXml = (string) file_get_contents($this->root . '/plugin.xml');
+
+        self::assertStringContainsString('glpi: "13.0"', $workflow);
+        self::assertStringContainsString('150f628e973aaa952cad980fb100292ba8d2cc66', $workflow);
+        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99'", $setup);
+        self::assertStringNotContainsString('<compatibility>~13.0</compatibility>', $pluginXml);
     }
 
     public function testOriginalEnglishAndLocalizedInspectionAndReturnRoutesRemainAvailable(): void

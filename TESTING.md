@@ -11,6 +11,7 @@ GNU gettext (msgfmt/msgunfmt), and zip/unzip.
     php tests/run.php
     php tests/test-upgrade-preservation.php
     php tests/validate-release.php
+    php tests/test-glpi-security.php <GLPI checkout>
     phpunit --configuration phpunit.xml
 
 Validate translation catalogs:
@@ -32,7 +33,7 @@ Build and inspect the exact installation archive:
   configuration font-size normalization and configuration export allow-list.
 - PDF runtime: a real in-memory PDF generation smoke test against the TCPDF
   version bundled in each supported GLPI branch, including footer page-break
-  restoration and the GLPI 12 local-file allowlist.
+  restoration and the GLPI 12/13 local-file allowlist.
 - Upgrade lifecycle: schema keep/reset rules, missing-default initialization,
   preservation of the administrator's logo, and scoped Twig-cache cleanup.
 - HTTP/security contracts: user/config permissions, entity authorization,
@@ -46,7 +47,7 @@ Build and inspect the exact installation archive:
   required runtime files, image integrity and ZIP structure.
 - Static analysis: PHP lint with deprecated-syntax detection, GLPI-aware
   PHPStan/Psalm diagnostics and GLPI's TwigCS ruleset. The security workflow
-  runs TwigCS as a zero-violation gate for both GLPI 11 and GLPI 12.
+  runs TwigCS as a zero-violation gate for GLPI 11, 12 and the pinned GLPI 13 development snapshot.
   PHPStan and Psalm findings are recorded per GLPI branch in
   .github/PHP-STATIC-ANALYSIS-BASELINE.md and remain diagnostic-only until
   triaged; they are not a clean analysis result.
@@ -61,6 +62,8 @@ PHP 8.2–8.6 are blocking CI targets. PHP 8.7 remains experimental and non-bloc
 
 The isolated CLI tests do not claim to boot a full GLPI database, execute
 Symfony controllers over HTTP, or render a complete user-specific PDF from
-production GLPI records. GLPI 11 and GLPI 12 are included as separate
-static-analysis targets. Full live HTTP/PDF integration tests require a
+production GLPI records. GLPI 11 and GLPI 12 are declared compatibility targets. A pinned GLPI 13
+main snapshot is included as an experimental CI target with real TCPDF output
+and a smoke test of the core CSRF checker; this does not yet constitute a full
+web-app/database/browser end-to-end test or an official compatibility claim. Full live HTTP/PDF integration tests require a
 provisioned GLPI database and fixtures with real users, entities and assets.

@@ -4,7 +4,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [1.6.10] — 2026-12-09
+## [1.6.11] — 2026-12-16
+
+### Security
+
+- **Centralized legacy CSRF handling** — Added a version-aware `CsrfToken` provider. Only GLPI 11 invokes `Session::getNewCSRFToken()`; GLPI 12 and 13 rely exclusively on the core framework's request-origin protection. Dedicated one-time tokens remain in place for the four User-tab POST forms on GLPI 11.
+- **GLPI 13 CSP nonce compatibility** — Resolve the request nonce through `NonceContext` even when `CspState` is absent, while continuing to honor the enabled/disabled CSP state on GLPI 11 and 12.
+
+### Testing
+
+- **GLPI 13 development target** — Added a pinned GLPI `main` checkout to the security-analysis matrix, including real TCPDF PDF generation and a smoke test of the core `CsrfChecker`.
+- **Behavioral regression coverage** — Added unit tests for GLPI 11/12/13 CSRF-token behavior and the CSP nonce behavior with and without `CspState`.
+
+### Compatibility
+
+- Published compatibility metadata remains GLPI 11.0–12.99. GLPI 13 is being evaluated by CI and must not be considered officially supported until the full validation and installation tests are completed.
+- PHP minimum and configuration schema remain unchanged.
+
 
 ### Fixed
 

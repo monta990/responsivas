@@ -1,23 +1,26 @@
-# HANDOFF — Responsivas 1.6.10
+# HANDOFF — Responsivas 1.6.11
 
-## 1.6.10 changes
+## 1.6.11 changes
 
-- Release checking now reads the stable published releases collection, filters draft/prerelease entries and selects the highest semantic version. The existing six-hour cache and `check_updates` opt-out remain in place.
-- Added the missing disabled-update-check translation for `es_MX`, `fr_FR`, `de_DE` and `it_IT`.
+- Centralized the GLPI 11 legacy CSRF token in src/Service/CsrfToken.php. GLPI 12+ never calls the deprecated/removed token API; the four User-tab POST forms retain independent one-time tokens on GLPI 11.
+- Added src/Service/CspNonce.php so GLPI 13 can use NonceContext without the removed CspState class. GLPI 11/12 still honor the core CSP enabled state.
+- Added behavioral unit tests for CSRF token and CSP nonce resolution.
+- Added a pinned GLPI 13 development target to the security workflow, including the real TCPDF PDF smoke test and an integration smoke test against GLPI's core CsrfChecker.
+- GLPI 13 remains under evaluation. Published plugin metadata stays at GLPI 11.0–12.99 until full validation is complete.
 
 ## Release identity
 
 - Plugin: Responsivas
-- Version: 1.6.10
-- Base: user-provided `responsivas-main.zip` corresponding to source version 1.6.7
-- GLPI compatibility declared: 11.0+ and 12.0+
-- PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12)
-- Configuration schema: 1 (intentionally unchanged)
+- Version: 1.6.11
+- Base: main at 1.6.10 (48f17977f10ea67b492d13460d6162c0b2f42353)
+- GLPI compatibility declared: 11.0+ and 12.0+ (maximum 12.99)
+- GLPI 13 CI snapshot: 150f628e973aaa952cad980fb100292ba8d2cc66
+- PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12/13)
+- Configuration schema: 1 (unchanged)
 
 ## Summary
 
-1.6.10 fixes automatic update detection by querying GitHub's published releases collection across paginated results and selecting the highest valid stable semantic version. Drafts, prereleases and malformed tags are ignored. The six-hour cache and administrator opt-out remain in place. The release also adds the missing automatic-update-disabled notice to the Spanish (Mexico), French, German and Italian catalogs, including their compiled translations. The configuration schema is unchanged.
-
+This development PR isolates all use of GLPI 11's token API in a version-aware service, corrects the CSP nonce lookup for the GLPI 13 API, and adds runtime smoke coverage using pinned GLPI source trees. The work does not raise the plugin's advertised maximum version or claim GLPI 13 compatibility. The configuration schema and existing saved settings are unchanged.
 ## Previous release context
 
 ### 1.6.9
@@ -63,15 +66,15 @@ php tests/test-pdf-rendering.php <GLPI checkout> <plugin path>
 phpunit --configuration phpunit.xml
 for po in locales/*.po; do msgfmt --check --check-format -o /tmp/$(basename "$po" .po).mo "$po"; done
 bash scripts/package.sh dist
-unzip -t dist/responsivas-1.6.10.zip
+unzip -t dist/responsivas-1.6.11.zip
 ```
 
 ## Environment limitations to record
 
-The current build container has PHP 8.4.24 but does not include `intl`, `gd`, PHPUnit, Composer, `msgfmt` or a GLPI checkout. Therefore, local validation can cover the custom PHP CLI tests, install/update preservation tests, release contract checks, PHP syntax and ZIP packaging, but cannot execute full PHPUnit, real TCPDF rendering against GLPI 11/12, gettext recompilation or the multi-version PHP matrix. These must run in GitHub Actions or a provisioned GLPI test environment before publication.
+The current build container has PHP 8.4.24 but does not include `intl`, `gd`, PHPUnit, Composer, `msgfmt` or a GLPI checkout. Therefore, local validation can cover the custom PHP CLI tests, install/update preservation tests, release contract checks, PHP syntax and ZIP packaging, but cannot execute full PHPUnit, real TCPDF rendering against GLPI 11/12/13 and the core CSRF smoke test, gettext recompilation or the multi-version PHP matrix. These must run in GitHub Actions or a provisioned GLPI test environment before publication.
 
 ## Safety notes
 
-- No remote branch, tag, release or pull request was changed by this local build.
-- Install the ZIP on cloned GLPI 11 and GLPI 12 test instances first.
+- This handoff describes the proposed 1.6.11 PR; the GitHub branch/PR state is tracked separately.
+- Install the build on cloned GLPI 11 and GLPI 12 instances, and on an isolated GLPI 13 development instance. GLPI 13 remains experimental until all workflows and manual browser tests pass.
 - Review the sample templates with the organization's legal/compliance team before deploying binding forms.
