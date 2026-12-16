@@ -4,6 +4,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.11] — 2026-12-16
+
+### Security
+
+- **CSRF compatibility adapter** — Centralized legacy CSRF token creation and kept it restricted to GLPI 11. GLPI 12 and GLPI 13 never call the deprecated/removed `Session::getNewCSRFToken()` API; their controller requests remain protected by GLPI's framework CSRF listener.
+- **GLPI 13 CSP nonce compatibility** — Resolve the nonce from `NonceContext` when the legacy `CspState` class is absent, while still respecting the CSP-enabled state on GLPI 11/12.
+
+### Changed
+
+- **GLPI 13 pre-compatibility CI target** — Added the current GLPI 13 development snapshot, pinned to an immutable upstream commit, to the GLPI-aware analysis and real TCPDF PDF smoke test. Marketplace metadata remains limited to GLPI 11/12; setup.php permits GLPI through 13.99 solely so the build can be installed on a disposable GLPI 13 test instance.
+- Added behavioral regression tests proving that GLPI 12/13 do not invoke the legacy CSRF provider and that GLPI 13 obtains its nonce without calling the removed CSP state API.
+
 ## [1.6.10] — 2026-12-09
 
 ### Fixed
