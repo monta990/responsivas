@@ -118,7 +118,10 @@ jobs:
           fi
           grep -qx 'responsivas/setup.php' "$archive_listing"
           grep -qx 'responsivas/hook.php' "$archive_listing"
-          grep -qx 'responsivas/plugin.xml' "$archive_listing"
+          if grep -Eiq '(^|/)(config|user)[.]png$|(^|/)plugin[.]xml$' "$archive_listing"; then
+            echo "The installation ZIP contains repository screenshots or Marketplace metadata that must stay out of the deliverable." >&2
+            exit 1
+          fi
           grep -qx 'responsivas/src/Pdf/PdfBuilder.php' "$archive_listing"
           grep -qx 'responsivas/src/Service/CsrfToken.php' "$archive_listing"
           grep -qx 'responsivas/src/Service/CspNonce.php' "$archive_listing"
@@ -149,7 +152,10 @@ jobs:
           listing="$RUNNER_TEMP/final-archive-list.txt"
           unzip -Z1 "$final_archive" > "$listing"
           grep -qx 'responsivas/setup.php' "$listing"
-          grep -qx 'responsivas/plugin.xml' "$listing"
+          if grep -Eiq '(^|/)(config|user)[.]png$|(^|/)plugin[.]xml$' "$listing"; then
+            echo "The final uploaded ZIP contains repository screenshots or Marketplace metadata that must stay out of the deliverable." >&2
+            exit 1
+          fi
           if grep -Eiq '[.]zip$' "$listing"; then
             echo "Nested ZIP detected in final installation archive." >&2
             exit 1

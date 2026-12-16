@@ -55,7 +55,10 @@ jobs:
           archive_listing="$RUNNER_TEMP/responsivas-archive-list.txt"
           unzip -Z1 "$archive" > "$archive_listing"
           grep -qx 'responsivas/setup.php' "$archive_listing"
-          grep -qx 'responsivas/plugin.xml' "$archive_listing"
+          if grep -Eiq '(^|/)(config|user)[.]png$|(^|/)plugin[.]xml$' "$archive_listing"; then
+            echo "The release ZIP contains repository screenshots or Marketplace metadata that must stay out of the deliverable." >&2
+            exit 1
+          fi
           grep -qx 'responsivas/src/Service/PdfTempFileManager.php' "$archive_listing"
           ! grep -Eiq '^responsivas/(tests|scripts|[.]github|vendor)(/|$)' "$archive_listing"
           (cd "$(dirname "$archive")" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")

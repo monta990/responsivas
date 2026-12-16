@@ -13,7 +13,8 @@
 - Plugin: Responsivas
 - Version: 1.6.11
 - Base: main at 1.6.10 (48f17977f10ea67b492d13460d6162c0b2f42353)
-- Marketplace compatibility listed in plugin.xml: GLPI 11.0+ and GLPI 12.0+ only
+- Marketplace compatibility listed in the source-repository plugin.xml: GLPI 11.0+ and GLPI 12.0+ only
+- The installable ZIP is runtime-only: source-repository `plugin.xml` and Marketplace screenshots `config.png` / `user.png` are intentionally excluded. Packaging still validates the source manifest before building the ZIP.
 - setup.php permits GLPI through 13.99 solely for controlled testing on an isolated GLPI 13 development instance
 - GLPI 13 CI snapshot: 150f628e973aaa952cad980fb100292ba8d2cc66
 - PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12/13)

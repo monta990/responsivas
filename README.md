@@ -74,6 +74,8 @@ New installations start with neutral operational examples and no preselected com
 5. Enable the plugin.
 6. Open the Responsivas configuration and review the templates, document options, manual forms and email settings.
 
+The installable ZIP contains only runtime files. The repository's `plugin.xml` (Marketplace metadata) and the repository screenshots `config.png` / `user.png` are kept in the source tree and intentionally excluded from the ZIP.
+
 On installation or update, the plugin clears the plugin-related Twig/locale cache required by its templates and translations.
 
 Automatic GitHub release checks can be disabled in **Responsivas → General → Plugin version**. When disabled, opening the configuration page does not contact GitHub to query the latest release.
@@ -383,7 +385,6 @@ responsivas/
 ├── hook.php
 ├── LICENSE
 ├── logo.png
-├── plugin.xml
 ├── README.md
 └── setup.php
 ```
@@ -490,6 +491,8 @@ Las instalaciones nuevas comienzan con ejemplos operativos neutros, sin empresa,
 4. Instala **Responsivas**.
 5. Activa el plugin.
 6. Abre la configuración de Responsivas y revisa las plantillas, opciones del documento, formatos manuales y correo.
+
+El ZIP instalable contiene únicamente archivos de ejecución. El `plugin.xml` (metadatos de Marketplace) y las capturas del repositorio `config.png` / `user.png` se conservan en el código fuente y se excluyen intencionalmente del ZIP.
 
 Durante la instalación o actualización, el plugin limpia la caché Twig/locales necesaria para que las plantillas y traducciones actualizadas se carguen correctamente.
 
@@ -786,7 +789,6 @@ responsivas/
 ├── hook.php
 ├── LICENSE
 ├── logo.png
-├── plugin.xml
 ├── README.md
 └── setup.php
 ```
