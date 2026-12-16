@@ -35,7 +35,8 @@ if (!$nonceContextAvailable) {
 }
 
 $cspStateAvailable = class_exists(CspState::class);
-$expectedCspState = version_compare((string) GLPI_VERSION, '13.0.0', '<');
+$glpiMajorVersion = (int) explode('.', (string) GLPI_VERSION, 2)[0];
+$expectedCspState = $glpiMajorVersion < 13;
 if ($cspStateAvailable !== $expectedCspState) {
     throw new RuntimeException(sprintf(
         'Unexpected CspState availability on GLPI %s: expected %s, got %s.',

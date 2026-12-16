@@ -18,7 +18,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Compatibility
 
-- Published compatibility metadata remains GLPI 11.0–12.99. GLPI 13 is being evaluated by CI and must not be considered officially supported until the full validation and installation tests are completed.
+- Marketplace metadata in `plugin.xml` continues to list GLPI 11 and GLPI 12 only. `setup.php` temporarily allows through GLPI 13.99 solely so this build can be installed on a disposable GLPI 13 validation instance; this is not an official compatibility declaration.
 - PHP minimum and configuration schema remain unchanged.
 
 
