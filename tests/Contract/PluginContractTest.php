@@ -75,7 +75,7 @@ final class PluginContractTest extends TestCase
 
         self::assertInstanceOf(SimpleXMLElement::class, $xml);
         self::assertStringContainsString("PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0'", $setup);
-        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99'", $setup);
+        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99'", $setup);
 
         $xmlSource = (string)file_get_contents($this->root . '/plugin.xml');
         self::assertStringContainsString('<compatibility>~11.0</compatibility>', $xmlSource);
@@ -118,7 +118,7 @@ final class PluginContractTest extends TestCase
 
         self::assertStringContainsString('glpi: "13.0"', $workflow);
         self::assertStringContainsString('150f628e973aaa952cad980fb100292ba8d2cc66', $workflow);
-        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '12.99'", $setup);
+        self::assertStringContainsString("PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99'", $setup);
         self::assertStringNotContainsString('<compatibility>~13.0</compatibility>', $pluginXml);
     }
 

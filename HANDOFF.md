@@ -13,7 +13,8 @@
 - Plugin: Responsivas
 - Version: 1.6.11
 - Base: main at 1.6.10 (48f17977f10ea67b492d13460d6162c0b2f42353)
-- GLPI compatibility declared: 11.0+ and 12.0+ (maximum 12.99)
+- Marketplace compatibility listed in plugin.xml: GLPI 11.0+ and GLPI 12.0+ only
+- setup.php permits GLPI through 13.99 solely for controlled testing on an isolated GLPI 13 development instance
 - GLPI 13 CI snapshot: 150f628e973aaa952cad980fb100292ba8d2cc66
 - PHP minimum unchanged: 8.2 (GLPI 11) / 8.3 (GLPI 12/13)
 - Configuration schema: 1 (unchanged)
@@ -76,5 +77,5 @@ The current build container has PHP 8.4.24 but does not include `intl`, `gd`, PH
 ## Safety notes
 
 - This handoff describes the proposed 1.6.11 PR; the GitHub branch/PR state is tracked separately.
-- Install the build on cloned GLPI 11 and GLPI 12 instances, and on an isolated GLPI 13 development instance. GLPI 13 remains experimental until all workflows and manual browser tests pass.
+- Install the build on cloned GLPI 11 and GLPI 12 instances. The 13.99 setup limit exists only for an isolated GLPI 13 test instance; do not deploy this build to production GLPI 13 until workflows and manual browser tests pass.
 - Review the sample templates with the organization's legal/compliance team before deploying binding forms.
