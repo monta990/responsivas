@@ -28,7 +28,7 @@ baseline includes these recurring families:
   such as a possibly undefined $table, redundant conditions and comparisons.
 - Hard-coded GLPI right names (user, config) where the GLPI analyzer
   recommends class right-name properties.
-- Deprecated Session::getNewCSRFToken() calls.
+- The GLPI 11-only Session::getNewCSRFToken() call, now isolated behind the version-aware CsrfToken provider and never invoked on GLPI 12+.
 - GLPI/TCPDF branch-specific API diagnostics, including TCPDF file-allowlist
   metadata and generic inference differences.
 - The direct-access die guard and plugin bootstrap functions whose return

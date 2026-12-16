@@ -19,7 +19,7 @@
 
 **Responsivas** generates PDF responsibility documents and phone loan contracts for IT assets assigned to GLPI users. It also provides fixed, print-ready visual inspection and return forms for Computers, Printers and Phones.
 
-The plugin is designed to use the same codebase on **GLPI 11.x and GLPI 12.x** and follows the modern plugin architecture with PSR-4 classes, Symfony/GLPI Controllers and Twig templates. It is also CSP-compliant: on GLPI 11.0.15+ and 12.0.4+ it can participate in the instance-wide CSP; the same nonce-aware code path remains compatible with older supported releases where CSP is unavailable.
+The plugin uses the same codebase on **GLPI 11.x and GLPI 12.x** and follows the modern plugin architecture with PSR-4 classes, Symfony/GLPI Controllers and Twig templates. GLPI 13 is included in development CI and core-runtime smoke tests, but is not yet declared as supported while validation is in progress. Responsivas is CSP-compliant: it reuses GLPI's request nonce on releases that enforce the instance-wide CSP and remains compatible with releases where CSP is disabled.
 
 Responsibility PDF generation from the User tab uses **POST requests protected by GLPI's CSRF protections** because successful PDF downloads are recorded in the target user's GLPI history. GLPI 11 uses its token-based mechanism; GLPI 12 validates browser origin headers. The standard GLPI asset URLs embedded in QR codes remain unchanged.
 
@@ -438,7 +438,7 @@ Report bugs or request features on the [issue tracker](https://github.com/monta9
 
 **Responsivas** genera cartas responsivas y contratos de comodato en PDF para activos de TI asignados a usuarios de GLPI. También proporciona **formatos fijos de inspección visual y devolución** para Computadoras, Impresoras y Teléfonos.
 
-El plugin utiliza la misma base de código para **GLPI 11.x y GLPI 12.x** y sigue la arquitectura moderna de plugins con clases PSR-4, Controllers Symfony/GLPI y plantillas Twig.
+El plugin utiliza la misma base de código para **GLPI 11.x y GLPI 12.x** y sigue la arquitectura moderna de plugins con clases PSR-4, Controllers Symfony/GLPI y plantillas Twig. GLPI 13 se incluye en las pruebas de desarrollo, pero aún no se declara como compatible mientras se completa la validación.
 
 ## Características principales
 

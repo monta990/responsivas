@@ -120,6 +120,8 @@ jobs:
           grep -qx 'responsivas/hook.php' "$archive_listing"
           grep -qx 'responsivas/plugin.xml' "$archive_listing"
           grep -qx 'responsivas/src/Pdf/PdfBuilder.php' "$archive_listing"
+          grep -qx 'responsivas/src/Service/CsrfToken.php' "$archive_listing"
+          grep -qx 'responsivas/src/Service/CspNonce.php' "$archive_listing"
           grep -qx 'responsivas/src/Service/PdfTempFileManager.php' "$archive_listing"
           grep -qx 'responsivas/templates/user/tab.html.twig' "$archive_listing"
           grep -qx 'responsivas/locales/es_MX.mo' "$archive_listing"

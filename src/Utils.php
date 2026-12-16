@@ -24,20 +24,6 @@ final class Utils
         );
     }
 
-    /**
-     * GLPI 11 uses one-time form tokens; GLPI 12 handles CSRF without them.
-     */
-    public static function csrfToken(bool $rotate = false): string
-    {
-        if (!defined('GLPI_VERSION') || version_compare((string) GLPI_VERSION, '12.0.0', '>=')) {
-            return '';
-        }
-
-        $factory = [\Session::class, 'getNewCSRFToken'];
-        $token = call_user_func($factory, $rotate);
-        return is_string($token) ? $token : '';
-    }
-
     public static function dateToText(mixed $fecha, ?string $timezone = null): string
     {
         if (empty($fecha) || $fecha === '0000-00-00') {

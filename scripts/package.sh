@@ -96,6 +96,8 @@ for entry in \
     responsivas/plugin.xml \
     responsivas/src/Pdf/PdfBuilder.php \
     responsivas/src/Service/PdfTempFileManager.php \
+    responsivas/src/Service/CsrfToken.php \
+    responsivas/src/Service/CspNonce.php \
     responsivas/src/Controller/PdfController.php \
     responsivas/templates/user/tab.html.twig \
     responsivas/locales/es_MX.mo \
