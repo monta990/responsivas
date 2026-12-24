@@ -110,8 +110,19 @@ try {
         @unlink($logoPath);
     }
     file_put_contents($interruptedLogo, $customLogo);
+    file_put_contents($pluginDocs . '/responsivas/responsivas_logo_recovery.json', json_encode(['backup' => basename($interruptedLogo)], JSON_THROW_ON_ERROR));
     $assert(\GlpiPlugin\Responsivas\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
     $assert(file_get_contents($logoPath) === $customLogo, 'An interrupted replacement must recover the previous logo.');
+
+    // When publication completed but cleanup was interrupted, keep the
+    // published logo and retire only the backup named by its manifest.
+    $staleBackup = $pluginDocs . '/responsivas/responsivas_logo_backup_stale';
+    file_put_contents($staleBackup, 'older-logo');
+    file_put_contents($pluginDocs . '/responsivas/responsivas_logo_recovery.json', json_encode(['backup' => basename($staleBackup)], JSON_THROW_ON_ERROR));
+    $assert(\\GlpiPlugin\\Responsivas\\Paths::logoPath() === $logoPath, 'A published logo must not be replaced by a stale recovery backup.');
+    $assert(!is_file($staleBackup), 'Completed publication must retire its owned backup.');
+    $assert(!is_file($pluginDocs . '/responsivas/responsivas_logo_recovery.json'), 'Completed publication cleanup must clear the manifest.');
+
     $logoReadWhileLocked = \GlpiPlugin\Responsivas\Paths::withLogoFile(
         static fn(string $path): string|false => file_get_contents($path)
     );
@@ -123,6 +134,14 @@ try {
     \GlpiPlugin\Responsivas\Paths::logoPath();
     $assert(is_file($retainedBackup), 'A logo read must not delete a backup it does not own.');
     @unlink($retainedBackup);
+
+    file_put_contents($logoPath, 'published-logo');
+    file_put_contents($retainedBackup, 'old-logo');
+    file_put_contents($pluginDocs . '/responsivas/responsivas_logo_recovery.json', json_encode(['backup' => basename($retainedBackup)], JSON_THROW_ON_ERROR));
+    $assert(\\GlpiPlugin\\Responsivas\\Paths::deleteLogo(), 'Explicit logo deletion should succeed.');
+    $assert(!is_file($logoPath) && !is_file($retainedBackup), 'Logo deletion must remove published and recovery copies.');
+    $assert(!is_file($pluginDocs . '/responsivas/responsivas_logo_recovery.json'), 'Logo deletion must clear recovery metadata.');
+
 
     // An update with the current schema must not reset settings or replace the
     // custom logo. It must add only missing schema keys.
@@ -149,8 +168,8 @@ try {
     Config::$values['plugin_responsivas'] = $rollbackConfig;
     $assert(plugin_responsivas_install() === true, 'Install lifecycle should repair fields rewritten by a rolled-back writer.');
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Rollback &amp; Company', 'Rollback repair must decode only the re-escaped field and preserve literal entities.');
-    $assert(($config['pc_titulo'] ?? null) === 'Model <Laptop>', 'Rollback repair must restore literal angle-bracket titles.');
+    $assert(($config['company_name'] ?? null) === 'Rollback &amp;amp; Company', 'Upgrade must preserve ambiguous values changed during rollback.');
+    $assert(($config['pc_titulo'] ?? null) === 'Model &lt;Laptop&gt;', 'Upgrade must not infer escaping from changed fingerprints.');
 
     // A later update must not decode a canonical literal entity again when
     // its fingerprint matches the saved value.

@@ -266,12 +266,12 @@ function plugin_responsivas_install(): bool {
       }
    }
 
-   // Initialize the default logo under the same lock used by uploads,
-   // imports and PDF readers, so installation cannot race a replacement.
-   \GlpiPlugin\Responsivas\Paths::withLogoLock(static function () use ($default_logo, $logo_path): void {
-      if (!is_file($logo_path) && is_readable($default_logo)) {
-         if (@copy($default_logo, $logo_path)) {
-            @chmod($logo_path, 0644);
+   // Resolve recovery before deciding whether the bundled default is needed.
+   // The callback holds the shared lock through the actual copy operation.
+   \GlpiPlugin\Responsivas\Paths::withLogoFile(static function (string $logoPath) use ($default_logo): void {
+      if (!is_file($logoPath) && is_readable($default_logo)) {
+         if (@copy($default_logo, $logoPath)) {
+            @chmod($logoPath, 0644);
          }
       }
    });
@@ -317,10 +317,9 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
       }
    }
 
-   // Releases before 1.6.12 stored selected plain-text settings after
-   // htmlspecialchars(). The first migration decodes those values once.
-   // Later, per-field fingerprints let us detect values rewritten by an older
-   // writer after rollback without decoding untouched canonical text.
+   // Stored values cannot distinguish legacy escaped text from intentional
+   // literal entities. Preserve ambiguous database values during upgrades;
+   // normalize only explicitly versioned legacy JSON imports.
    $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
    $storedHashValue = $existing['config_text_storage_hashes'] ?? null;
@@ -338,11 +337,9 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
          continue;
       }
 
-      $shouldDecode = $storageVersion < 1;
-      if (!$shouldDecode && $detectLegacyRewrites && isset($storedHashes[$key]) && is_string($storedHashes[$key])) {
-         $currentHash = hash('sha256', $existing[$key]);
-         $shouldDecode = !hash_equals($storedHashes[$key], $currentHash);
-      }
+      // Hash drift proves only changed bytes, not HTML encoding.
+      // Preserve ambiguous values rather than destructively decoding them.
+      $shouldDecode = false;
 
       if ($shouldDecode) {
          $to_set[$key] = html_entity_decode(

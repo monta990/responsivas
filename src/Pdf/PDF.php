@@ -148,13 +148,18 @@ class PDF extends \TCPDF {
     }
 
         public function Header(): void {
-        Paths::withLogoFile(function (string $img_file): void {
-            if (is_file($img_file) && is_readable($img_file)) {
-                // TCPDF reads the image before returning; keep the lock until
-                // that read completes so an upload cannot move the path away.
-                $this->Image($img_file, 20, 10, 80, 0, '', '', '', true, 300);
-            }
-        });
+        try {
+            Paths::withLogoFile(function (string $img_file): void {
+                if (is_file($img_file) && is_readable($img_file)) {
+                    // TCPDF reads the image before returning; keep the lock until
+                    // that read completes so an upload cannot move the path away.
+                    $this->Image($img_file, 20, 10, 80, 0, '', '', '', true, 300);
+                }
+            });
+        } catch (\\RuntimeException $e) {
+            // Branding is optional; log lock/recovery failures and continue.
+            \\Toolbox::logInFile('responsivas', '[pdf-logo] ' . $e->getMessage() . "\\n");
+        }
 
         $cfg = \Config::getConfigurationValues('plugin_responsivas');
         $this->SetFont(
