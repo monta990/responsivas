@@ -52,7 +52,7 @@ try {
     $assert(plugin_responsivas_install() === true, 'Fresh plugin installation should succeed.');
     $fresh = Config::getConfigurationValues('plugin_responsivas');
     $assert(($fresh['company_name'] ?? null) === '', 'Fresh install must not assume a company name.');
-    $assert(($fresh['config_text_storage_version'] ?? null) === '1', 'Fresh install must initialize the text-storage migration marker.');
+    $assert(($fresh['config_text_storage_version'] ?? null) === '2', 'Fresh install must initialize the text-storage migration marker and field fingerprints.');
     $assert(($fresh['testigo_1'] ?? null) === 0 && ($fresh['testigo_2'] ?? null) === 0, 'Fresh install must not assume user IDs for witnesses.');
     $assert(($fresh['representante'] ?? null) === 0, 'Fresh install must not assume a representative user ID.');
     $assert(($fresh['currency'] ?? null) === '', 'Fresh install must not assume a currency symbol.');
@@ -131,22 +131,27 @@ try {
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
     $assert(file_get_contents($logoPath) === $customLogo, 'Update overwrote the administrator logo.');
 
-    // A stale marker after rollback is ambiguous: these values may be
-    // intentional literal entities written by 1.6.12. The install/update
-    // lifecycle must not destructively decode canonical data a second time.
-    Config::$values['plugin_responsivas'] = [
-        'company_name' => 'Literal &amp; Company',
-        'pc_titulo' => 'Model <Laptop>',
-        'config_text_storage_version' => '1',
-        'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
-    ];
-    $assert(plugin_responsivas_install() === true, 'Re-running the install lifecycle should succeed.');
+    // Simulate an older writer after rollback: it re-escapes fields but
+    // leaves the canonical per-field fingerprints untouched. The install
+    // lifecycle can repair only the changed fields without double-decoding
+    // untouched text.
+    $rollbackConfig = Config::getConfigurationValues('plugin_responsivas');
+    $rollbackConfig['company_name'] = 'Rollback &amp;amp; Company';
+    $rollbackConfig['pc_titulo'] = 'Model &lt;Laptop&gt;';
+    Config::$values['plugin_responsivas'] = $rollbackConfig;
+    $assert(plugin_responsivas_install() === true, 'Install lifecycle should repair fields rewritten by a rolled-back writer.');
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'A stale marker must not cause intentional entity text to be decoded twice.');
-    $assert(($config['pc_titulo'] ?? null) === 'Model <Laptop>', 'Literal angle-bracket title text must survive a repeated install lifecycle.');
-    $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade with a stale text marker should succeed without destructive re-decoding.');
+    $assert(($config['company_name'] ?? null) === 'Rollback &amp; Company', 'Rollback repair must decode only the re-escaped field and preserve literal entities.');
+    $assert(($config['pc_titulo'] ?? null) === 'Model <Laptop>', 'Rollback repair must restore literal angle-bracket titles.');
+
+    // A later update must not decode a canonical literal entity again when
+    // its fingerprint matches the saved value.
+    $config['company_name'] = 'Literal &amp; Company';
+    $config['config_text_storage_hashes'] = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::hashLegacyTextValues($config);
+    Config::$values['plugin_responsivas'] = $config;
+    $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade with a current field fingerprint should succeed.');
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'Upgrade must not decode canonical literal entity text a second time.');
+    $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'Upgrade must preserve canonical literal entity text when its fingerprint matches.');
 
     // Simulate an older schema. Keep-fields survive; reset-fields return to
     // their declared default, exactly as the lifecycle contract documents.
