@@ -897,7 +897,7 @@ HTML;
          // Center the configured title as plain text. renderTemplate() returns
          // HTML intended for writeHTML(), so it must never be passed to Cell().
          $pdf->SetFont($font, 'B', $fontSize + 1);
-         $titleText = trim(strip_tags(Utils::applyTemplatePreservingLiteralTags($title, [])));
+         $titleText = html_entity_decode(trim(strip_tags(Utils::applyTemplatePreservingLiteralTags($title, []))), ENT_QUOTES | ENT_HTML5, 'UTF-8');
          $pdf->SetX(15);
          $pdf->Cell(186, 7.5, $titleText, 0, 1, 'C');
          $pdf->Ln(0.5);
