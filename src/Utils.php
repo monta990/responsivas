@@ -215,8 +215,14 @@ final class Utils
             $escapedVars[$key] = self::escape($value);
         }
 
+        // Escape the template before interpolation so literal angle-bracket
+        // text (for example "Entrega <Laptop>") remains visible as plain text.
+        // applyTemplate() strips tags before interpolation and would delete it.
+        $template = str_replace('\\n', "\n", $template);
+        $text = strtr(self::escape($template), $escapedVars);
+
         return html_entity_decode(
-            strip_tags(self::applyTemplate($template, $escapedVars)),
+            $text,
             ENT_QUOTES | ENT_HTML5,
             'UTF-8'
         );
