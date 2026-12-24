@@ -14,7 +14,7 @@ if (!defined('GLPI_ROOT')) {
  * from src/ by GLPI's plugin autoloader; HTTP entry points are Symfony
  * Controllers under src/Controller/.
  */
-define('PLUGIN_RESPONSIVAS_VERSION', '1.6.11');
+define('PLUGIN_RESPONSIVAS_VERSION', '1.6.12');
 define('PLUGIN_RESPONSIVAS_MIN_GLPI', '11.0');
 // GLPI 13 is temporarily enabled for isolated validation only; plugin.xml still lists 11/12.
 define('PLUGIN_RESPONSIVAS_MAX_GLPI', '13.99');
