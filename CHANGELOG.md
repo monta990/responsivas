@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
-- Store administrator-authored configuration as canonical plain text; escape only at rendering boundaries. Existing escaped settings are migrated once without incrementing the template-reset schema version, and legacy JSON backups are normalized on import.
+- Store administrator-authored configuration as canonical plain text; escape only at rendering boundaries. Existing escaped settings are migrated once without incrementing the template-reset schema version. Versioned pre-1.6.12 JSON backups are normalized on import; unversioned backups are preserved unchanged when their text provenance is ambiguous.
 - Render email subjects as plain text and resolve the sender through GLPI's native `Config::getEmailSender()` fallback.
 - Prevent selected PDF types from failing silently: only an explicit no-assigned-assets outcome is skipped; missing templates, phone type, witnesses, representative or entity location now produce visible errors instead of a partial-success email.
 - Authorize assets with per-record `can($id, READ)`, preserve GLPI recursive-entity behavior, and exclude asset templates from counts and generated documents.

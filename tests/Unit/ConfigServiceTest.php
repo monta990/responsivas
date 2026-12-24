@@ -107,6 +107,8 @@ final class ConfigServiceTest extends TestCase
         $response = $this->importJson([
             'format' => 'responsivas-config',
             'format_version' => 1,
+            // This fixture represents an export from the legacy escaped-text writer.
+            'plugin_version' => '1.6.11',
             'configuration' => [
                 'company_name' => '  A &amp; B  ',
                 'email_subject' => 'Factura &amp; &quot;cotización&quot;',
