@@ -55,7 +55,8 @@ try {
     $fresh = Config::getConfigurationValues('plugin_responsivas');
     $assert(($fresh['company_name'] ?? null) === '', 'Fresh install must not assume a company name.');
     $assert(($fresh['config_text_storage_version'] ?? null) === '2', 'Fresh install must initialize the text-storage migration marker and field fingerprints.');
-    $assert(isset($fresh['config_text_storage_hashes']['pc_titulo']), 'Fresh install must fingerprint the canonical document title.');
+    $freshHashes = json_decode((string)($fresh['config_text_storage_hashes'] ?? ''), true);
+    $assert(is_array($freshHashes) && isset($freshHashes['pc_titulo']), 'Fresh install must fingerprint the canonical document title.');
     $assert(($fresh['testigo_1'] ?? null) === 0 && ($fresh['testigo_2'] ?? null) === 0, 'Fresh install must not assume user IDs for witnesses.');
     $assert(($fresh['representante'] ?? null) === 0, 'Fresh install must not assume a representative user ID.');
     $assert(($fresh['currency'] ?? null) === '', 'Fresh install must not assume a currency symbol.');
