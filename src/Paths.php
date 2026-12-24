@@ -81,22 +81,22 @@ final class Paths
     {
         $directory = self::filesDir();
         if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \\RuntimeException('Could not create the Responsivas logo directory.');
+            throw new \RuntimeException('Could not create the Responsivas logo directory.');
         }
 
         $lockPath = $directory . '/responsivas_logo.lock';
         if (is_link($lockPath)) {
-            throw new \\RuntimeException('The Responsivas logo lock must not be a symbolic link.');
+            throw new \RuntimeException('The Responsivas logo lock must not be a symbolic link.');
         }
 
         $handle = @fopen($lockPath, 'c');
         if ($handle === false) {
-            throw new \\RuntimeException('Could not open the Responsivas logo lock.');
+            throw new \RuntimeException('Could not open the Responsivas logo lock.');
         }
 
         try {
             if (!flock($handle, LOCK_EX)) {
-                throw new \\RuntimeException('Could not acquire the Responsivas logo lock.');
+                throw new \RuntimeException('Could not acquire the Responsivas logo lock.');
             }
 
             return $callback();
@@ -136,7 +136,7 @@ final class Paths
             if (!@rename($backups[0], $path)) {
                 // Keep the recovery copy intact and make the failed recovery
                 // visible to the caller instead of silently returning a 404.
-                throw new \\RuntimeException('The previous Responsivas logo could not be recovered.');
+                throw new \RuntimeException('The previous Responsivas logo could not be recovered.');
             }
 
             return $path;
