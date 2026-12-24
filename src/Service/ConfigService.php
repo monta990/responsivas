@@ -701,9 +701,9 @@ $markdown = static function (string $v): string {
     $v = preg_replace('/<strong>(.*?)<\/strong>/i', '**$1**', $v);
     $v = preg_replace('/<em>(.*?)<\/em>/i', '*$1*', $v);
     $v = preg_replace('/<u>(.*?)<\/u>/i', '__$1__', $v);
-    $v = preg_replace('/<span style="font-weight:bold">(.*?)<\/span>/i', '**$1**', $v);
-    $v = preg_replace('/<span style="font-style:italic">(.*?)<\/span>/i', '*$1*', $v);
-    $v = preg_replace('/<span style="text-decoration:underline">(.*?)<\/span>/i', '__$1__', $v);
+    $v = preg_replace('/<span\s+style=["\']font-weight\s*:\s*bold["\']>(.*?)<\/span>/i', '**$1**', $v);
+    $v = preg_replace('/<span\s+style=["\']font-style\s*:\s*italic["\']>(.*?)<\/span>/i', '*$1*', $v);
+    $v = preg_replace('/<span\s+style=["\']text-decoration\s*:\s*underline["\']>(.*?)<\/span>/i', '__$1__', $v);
     return $v;
 };
 $nv = static fn (string $v): string => strip_tags($markdown($v));
