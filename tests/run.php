@@ -149,10 +149,10 @@ $tests = [
             903 => ['fields' => ['id' => 903, 'users_id' => 990, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
         ];
         Config::$values['plugin_responsivas'] = ['cellphone_type_id' => 0];
-        $cache = new \\ReflectionProperty(UserTab::class, 'cache');
+        $cache = new \ReflectionProperty(UserTab::class, 'cache');
         $cache->setAccessible(true);
         $cache->setValue(null, []);
-        $getCounts = new \\ReflectionMethod(UserTab::class, 'getCounts');
+        $getCounts = new \ReflectionMethod(UserTab::class, 'getCounts');
         $getCounts->setAccessible(true);
 
         $counts = $getCounts->invoke(null, 990);
