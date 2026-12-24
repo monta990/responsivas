@@ -88,7 +88,7 @@ try {
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Witness references were overwritten during install.');
     $assert(($config['representante'] ?? null) === 43, 'Representative reference was overwritten during install.');
     $assert(($config['cellphone_type_id'] ?? null) === 44, 'Phone type reference was overwritten during install.');
-    $assert(($config['pc_titulo'] ?? null) === 'Customer responsibility title', 'Document template was overwritten during install.');
+    $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Document template was overwritten during install.');
     $assert(($config['pho_clausulas'] ?? null) === 'Customer-approved phone agreement', 'Phone agreement template was overwritten during install.');
     $assert(($config['pc_footer_left_2'] ?? null) === 'CUSTOM-COMPUTER-CODE', 'Custom footer code was overwritten during install.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Disabled manual form setting was not preserved.');
@@ -103,7 +103,7 @@ try {
     // custom logo. It must add only missing schema keys.
     $assert(plugin_responsivas_update('1.6.7', '1.6.8') === true, 'Plugin update hook should succeed.');
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Customer Company', 'Update overwrote the company name.');
+    $assert(($config['company_name'] ?? null) === 'Customer & Company', 'Update overwrote the company name.');
     $assert(($config['currency'] ?? null) === 'USD', 'Update overwrote the currency.');
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Update overwrote witness references.');
     $assert(($config['representante'] ?? null) === 43, 'Update overwrote the representative reference.');
