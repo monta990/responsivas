@@ -434,6 +434,7 @@ HTML;
       $criteria = [
          'users_id'   => $userId,
          'is_deleted' => 0,
+         'is_template' => 0,
       ];
 
       if ($itemtype === 'Phone') {
