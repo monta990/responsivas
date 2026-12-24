@@ -683,16 +683,17 @@ ob_start();
 ]);
 $widget_phone_type = ob_get_clean();
 
-$nv = static function (string $v): string {
+$markdown = static function (string $v): string {
     $v = str_replace('\\n', "\n", $v);
-    $v = preg_replace('/<strong>(.*?)<\/strong>/i',                                '**$1**', $v);
-    $v = preg_replace('/<em>(.*?)<\/em>/i',                                         '*$1*',  $v);
-    $v = preg_replace('/<u>(.*?)<\/u>/i',                                           '__$1__',$v);
-    $v = preg_replace('/<span style=["\']font-weight:bold["\']>(.*?)<\/span>/i',   '**$1**', $v);
-    $v = preg_replace('/<span style=["\']font-style:italic["\']>(.*?)<\/span>/i',   '*$1*',  $v);
-    $v = preg_replace('/<span style=["\']text-decoration:underline["\']>(.*?)<\/span>/i', '__$1__', $v);
-    return strip_tags($v);
+    $v = preg_replace('/<strong>(.*?)<\/strong>/i', '**$1**', $v);
+    $v = preg_replace('/<em>(.*?)<\/em>/i', '*$1*', $v);
+    $v = preg_replace('/<u>(.*?)<\/u>/i', '__$1__', $v);
+    $v = preg_replace('/<span style=["\\']font-weight:bold["\\']>(.*?)<\/span>/i', '**$1**', $v);
+    $v = preg_replace('/<span style=["\\']font-style:italic["\\']>(.*?)<\/span>/i', '*$1*', $v);
+    $v = preg_replace('/<span style=["\\']text-decoration:underline["\\']>(.*?)<\/span>/i', '__$1__', $v);
+    return $v;
 };
+$nv = static fn (string $v): string => strip_tags($markdown($v));
 
 $core_cfg         = \Config::getConfigurationValues('core');
 $mail_ok          = ($core_cfg['use_notifications'] ?? 0) == 1 && ($core_cfg['notifications_mailing'] ?? 0) == 1;
@@ -737,15 +738,15 @@ echo Twig::env()->render('config/page.html.twig', [
 
     'preview_pri'          => Paths::routeUrl('preview?type=pri'),
     'preview_pho'          => Paths::routeUrl('preview?type=pho'),
-    'pc_titulo_v'             => $nv($config['pc_titulo']            ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO'),
+    'pc_titulo_v'             => $markdown($config['pc_titulo']            ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO'),
     'pc_intro_v'              => $nv($config['pc_intro']             ?? ''),
     'pc_cuerpo_v'             => $nv($config['pc_cuerpo']            ?? ''),
     'pc_vida_util_factura_v'  => $nv($config['pc_vida_util_factura'] ?? ''),
     'pc_vida_util_sin_v'      => $nv($config['pc_vida_util_sin']     ?? ''),
-    'pri_titulo_v'            => $nv($config['pri_titulo']           ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO'),
+    'pri_titulo_v'            => $markdown($config['pri_titulo']           ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO'),
     'pri_intro_v'             => $nv($config['pri_intro']            ?? ''),
     'pri_cuerpo_v'            => $nv($config['pri_cuerpo']           ?? ''),
-    'pho_titulo_v'            => $nv($config['pho_titulo']           ?? 'CONTRATO DE COMODATO'),
+    'pho_titulo_v'            => $markdown($config['pho_titulo']           ?? 'CONTRATO DE COMODATO'),
     'pho_apertura_v'          => $nv($config['pho_apertura']         ?? ''),
     'pho_clausulas_v'         => $nv($config['pho_clausulas']        ?? ''),
     'pho_testigos_v'          => $nv($config['pho_testigos']         ?? ''),
