@@ -106,44 +106,66 @@ final class Paths
         }
     }
 
-    public static function logoPath(): string
+    /**
+     * Resolve the published logo while the caller owns the shared logo lock.
+     * This method must never be called outside withLogoLock()/withLogoFile().
+     */
+    private static function resolveLogoPathWhileLocked(): string
     {
         $directory = self::filesDir();
         $path = $directory . '/logo.png';
 
-        return self::withLogoLock(static function () use ($directory, $path): string {
-            if (is_link($path)) {
-                throw new \RuntimeException('The Responsivas logo path must not be a symbolic link.');
-            }
-            if (is_file($path)) {
-                return $path;
-            }
-
-            // A crash may occur after moving the previous logo aside but
-            // before publishing the replacement. Recover only while holding
-            // the same lock used by writers. Never clean backups from a reader.
-            $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
-            $backups = array_values(array_filter(
-                $backups,
-                static fn(string $candidate): bool => is_file($candidate) && !is_link($candidate)
-            ));
-            usort(
-                $backups,
-                static fn(string $left, string $right): int => (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0)
-            );
-
-            if (!isset($backups[0])) {
-                return $path;
-            }
-
-            if (!@rename($backups[0], $path)) {
-                // Keep the recovery copy intact and make the failed recovery
-                // visible to the caller instead of silently returning a 404.
-                throw new \RuntimeException('The previous Responsivas logo could not be recovered.');
-            }
-
+        if (is_link($path)) {
+            throw new \\RuntimeException('The Responsivas logo path must not be a symbolic link.');
+        }
+        if (is_file($path)) {
             return $path;
+        }
+
+        // A crash may occur after moving the previous logo aside but
+        // before publishing the replacement. Recover only while locked.
+        $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
+        $backups = array_values(array_filter(
+            $backups,
+            static fn(string $candidate): bool => is_file($candidate) && !is_link($candidate)
+        ));
+        usort(
+            $backups,
+            static fn(string $left, string $right): int => (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0)
+        );
+
+        if (isset($backups[0]) && !@rename($backups[0], $path)) {
+            // Preserve the only recovery copy and report that the logo is
+            // unavailable instead of allowing a resource/PDF request to 404.
+            throw new \\RuntimeException('The previous Responsivas logo could not be recovered.');
+        }
+
+        return $path;
+    }
+
+    /**
+     * Run a file operation while the logo lock remains held.
+     *
+     * The callback must finish opening/reading/processing the file before it
+     * returns. Returning the path for use after the callback would reintroduce
+     * the race with a concurrent logo replacement.
+     *
+     * @template TResult
+     * @param callable(string): TResult $callback
+     * @return TResult
+     */
+    public static function withLogoFile(callable $callback): mixed
+    {
+        return self::withLogoLock(static function () use ($callback): mixed {
+            return $callback(self::resolveLogoPathWhileLocked());
         });
+    }
+
+    public static function logoPath(): string
+    {
+        return self::withLogoLock(
+            static fn(): string => self::resolveLogoPathWhileLocked()
+        );
     }
 
     public static function assetPath(string $file): string

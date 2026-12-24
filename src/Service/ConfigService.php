@@ -227,15 +227,21 @@ final class ConfigService
             }
         }
 
-        $logoPath = Paths::logoPath();
-        if (is_file($logoPath) && is_readable($logoPath)) {
-            $logo = file_get_contents($logoPath);
-            if ($logo !== false && strlen($logo) <= (700 * 1024)) {
-                $data['logo'] = [
-                    'mime' => 'image/png',
-                    'data' => base64_encode($logo),
-                ];
+        $logo = Paths::withLogoFile(static function (string $logoPath): ?string {
+            if (!is_file($logoPath) || !is_readable($logoPath)) {
+                return null;
             }
+
+            $contents = file_get_contents($logoPath);
+            return $contents !== false && strlen($contents) <= (700 * 1024)
+                ? $contents
+                : null;
+        });
+        if ($logo !== null) {
+            $data['logo'] = [
+                'mime' => 'image/png',
+                'data' => base64_encode($logo),
+            ];
         }
 
         $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -717,12 +723,26 @@ ob_start();
     'responsivas'
 );
 
-$hasLogo    = is_readable($logoPath);
-$logoSizeKB = $logoWidth = $logoHeight = 0;
-if ($hasLogo) {
-    $logoSizeKB = round(filesize($logoPath) / 1024, 2);
-    [$logoWidth, $logoHeight] = getimagesize($logoPath);
-}
+[$hasLogo, $logoSizeKB, $logoWidth, $logoHeight] = Paths::withLogoFile(
+    static function (string $path): array {
+        if (!is_file($path) || !is_readable($path)) {
+            return [false, 0.0, 0, 0];
+        }
+
+        $size = filesize($path);
+        $dimensions = @getimagesize($path);
+        if ($size === false || $dimensions === false) {
+            return [false, 0.0, 0, 0];
+        }
+
+        return [
+            true,
+            round($size / 1024, 2),
+            (int)$dimensions[0],
+            (int)$dimensions[1],
+        ];
+    }
+);
 
 ob_start(); self::dropdownUser('testigo_1',    $config); $widget_testigo1      = ob_get_clean();
 ob_start(); self::dropdownUser('testigo_2',    $config); $widget_testigo2      = ob_get_clean();
