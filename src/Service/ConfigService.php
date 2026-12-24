@@ -159,7 +159,7 @@ final class ConfigService
                     }
                 }
             });
-        } catch (\\RuntimeException) {
+        } catch (\RuntimeException) {
             return false;
         }
     }
