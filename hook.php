@@ -278,7 +278,7 @@ function plugin_responsivas_install(): bool {
 
    // Inicialización segura de configuración
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   plugin_responsivas_migrateConfig($existing);
+   plugin_responsivas_migrateConfig($existing, true);
 
    // Force GLPI/Twig/I18n caches to be rebuilt with the installed plugin files.
    plugin_responsivas_clearCaches();
@@ -301,7 +301,7 @@ function plugin_responsivas_install(): bool {
  *  3. Esta función hará el resto automáticamente.
  */
 /** @param array<string, mixed> $existing */
-function plugin_responsivas_migrateConfig(array $existing): void {
+function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRewrites = false): void {
    $schema   = plugin_responsivas_getSchemaFields();
    $defaults = plugin_responsivas_getDefaults();
    $stored_schema_version = $existing['config_schema_version'] ?? '0';
@@ -318,37 +318,38 @@ function plugin_responsivas_migrateConfig(array $existing): void {
    }
 
    // Releases before 1.6.12 stored selected plain-text settings after
-   // htmlspecialchars(). Migrate those values once without changing the schema
-   // version, which intentionally controls the existing keep/reset policy.
-   if ((int)($existing['config_text_storage_version'] ?? 0) < 1) {
-      $legacyEscapedKeys = [
-         'timezone', 'watermark_text', 'company_name', 'currency',
-         'pc_titulo', 'pri_titulo', 'pho_titulo',
-         'pc_inspection_title', 'pc_return_title',
-         'pri_inspection_title', 'pri_return_title',
-         'pho_inspection_title', 'pho_return_title',
-         'email_subject',
-      ];
-      foreach (['pc', 'pri', 'pho'] as $type) {
-         foreach (['left_1', 'right_1', 'left_2', 'right_2'] as $position) {
-            $legacyEscapedKeys[] = "{$type}_footer_{$position}";
-         }
+   // htmlspecialchars(). The first migration decodes those values once.
+   // Later, per-field fingerprints let us detect values rewritten by an older
+   // writer after rollback without decoding untouched canonical text.
+   $legacyEscapedKeys = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::legacyHtmlEscapedTextKeys();
+   $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
+   $storedHashes = is_array($existing['config_text_storage_hashes'] ?? null)
+      ? $existing['config_text_storage_hashes']
+      : [];
+
+   foreach ($legacyEscapedKeys as $key) {
+      if (!array_key_exists($key, $existing) || !is_string($existing[$key]) || array_key_exists($key, $to_set)) {
+         continue;
       }
-      foreach ($legacyEscapedKeys as $key) {
-         if (
-            array_key_exists($key, $existing)
-            && !array_key_exists($key, $to_set)
-            && is_string($existing[$key])
-         ) {
-            $to_set[$key] = html_entity_decode(
-               $existing[$key],
-               ENT_QUOTES | ENT_HTML5,
-               'UTF-8'
-            );
-         }
+
+      $shouldDecode = $storageVersion < 1;
+      if (!$shouldDecode && $detectLegacyRewrites && isset($storedHashes[$key]) && is_string($storedHashes[$key])) {
+         $currentHash = hash('sha256', $existing[$key]);
+         $shouldDecode = !hash_equals($storedHashes[$key], $currentHash);
       }
-      $to_set['config_text_storage_version'] = '1';
+
+      if ($shouldDecode) {
+         $to_set[$key] = html_entity_decode(
+            $existing[$key],
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+         );
+      }
    }
+
+   $mergedTextConfig = array_merge($existing, $to_set);
+   $to_set['config_text_storage_version'] = '2';
+   $to_set['config_text_storage_hashes'] = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::hashLegacyTextValues($mergedTextConfig);
 
    // Insertar campos que no existen aún (migrate='keep' o nuevos desde 'since')
    foreach ($schema as $key => $meta) {
@@ -372,11 +373,12 @@ function plugin_responsivas_migrateConfig(array $existing): void {
  */
 function plugin_responsivas_update(mixed $current, mixed $new): bool {
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   // Decode only when the one-time marker is absent. A rollback may leave
-   // the marker at 1 while an older writer re-escapes selected values; without
-   // per-field provenance it is impossible to distinguish those values from
-   // intentional literal entities, so do not blindly decode canonical data.
-   plugin_responsivas_migrateConfig($existing);
+   // The stored per-field fingerprints distinguish legacy rewrites after
+   // rollback from untouched canonical values, so this repair is safe to run
+   // from both install and update lifecycle paths.
+   $detectLegacyRewrites = is_string($current)
+      && version_compare($current, '1.6.12', '<');
+   plugin_responsivas_migrateConfig($existing, $detectLegacyRewrites);
 
    // Always invalidate compiled templates and translation caches after update.
    plugin_responsivas_clearCaches();
