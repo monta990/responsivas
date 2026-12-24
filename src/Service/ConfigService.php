@@ -283,9 +283,18 @@ final class ConfigService
             }
         }
 
-        // Backups before 1.6.12 may contain HTML entities in fields that were
-        // escaped before saving. Normalize those fields once during import.
-        if ((int)($data['text_storage_version'] ?? 0) < 1) {
+        // Normalize only backups that identify a pre-1.6.12 exporter.
+        // Unversioned third-party/hand-authored JSON is ambiguous: decoding it
+        // could destroy intentional literal entity text such as "&amp;".
+        $backupPluginVersion = is_string($data['plugin_version'] ?? null)
+            ? trim($data['plugin_version'])
+            : '';
+        $isKnownLegacyBackup = $backupPluginVersion !== ''
+            && version_compare($backupPluginVersion, '1.6.12', '<');
+        $legacyTextWasLeftUnchanged = (int)($data['text_storage_version'] ?? 0) < 1
+            && !$isKnownLegacyBackup;
+
+        if ((int)($data['text_storage_version'] ?? 0) < 1 && $isKnownLegacyBackup) {
             foreach (self::legacyHtmlEscapedTextKeys() as $key) {
                 if (isset($values[$key]) && is_string($values[$key])) {
                     $values[$key] = html_entity_decode(
@@ -409,6 +418,9 @@ final class ConfigService
         }
 
         $message = __('Configuration imported successfully.', 'responsivas');
+        if ($legacyTextWasLeftUnchanged) {
+            $message .= ' ' . __('This backup has no source-version metadata. Text fields were imported unchanged to preserve literal entities; review the titles and company fields before generating documents.', 'responsivas');
+        }
         if ($logoImported) $message .= ' ' . __('Logo imported successfully.', 'responsivas');
         if ($skipped !== []) {
             $message .= ' ' . sprintf(
