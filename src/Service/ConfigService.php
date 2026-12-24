@@ -66,7 +66,7 @@ final class ConfigService
      *
      * @return list<string>
      */
-    private static function legacyHtmlEscapedTextKeys(): array
+    public static function legacyHtmlEscapedTextKeys(): array
     {
         $keys = [
             'timezone', 'watermark_text', 'company_name', 'currency',
@@ -82,6 +82,25 @@ final class ConfigService
             }
         }
         return $keys;
+    }
+
+    /**
+     * Build per-field fingerprints for text values written in canonical form.
+     * Older plugin versions do not update these fingerprints, allowing an
+     * upgrade after rollback to identify exactly which fields were rewritten.
+     *
+     * @param array<string, mixed> $config
+     * @return array<string, string>
+     */
+    public static function hashLegacyTextValues(array $config): array
+    {
+        $hashes = [];
+        foreach (self::legacyHtmlEscapedTextKeys() as $key) {
+            if (isset($config[$key]) && is_string($config[$key])) {
+                $hashes[$key] = hash('sha256', $config[$key]);
+            }
+        }
+        return $hashes;
     }
 
     /**
@@ -172,7 +191,7 @@ final class ConfigService
         $data = [
             'format' => 'responsivas-config',
             'format_version' => 1,
-            'text_storage_version' => 1,
+            'text_storage_version' => 2,
             'plugin_version' => plugin_version_responsivas()['version'] ?? PLUGIN_RESPONSIVAS_VERSION,
             'exported_at' => gmdate('c'),
             'configuration' => [],
@@ -391,6 +410,10 @@ final class ConfigService
             }
         }
 
+        $mergedValues = array_merge($current, $values);
+        $values['config_text_storage_version'] = '2';
+        $values['config_text_storage_hashes'] = self::hashLegacyTextValues($mergedValues);
+
         \Config::setConfigurationValues('plugin_responsivas', $values);
 
         $logoImported = false;
@@ -596,6 +619,11 @@ if (isset($_POST['update'])) {
             $values[$key] = (string)($_POST[$key] ?? '');
         }
     }
+
+    $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
+    $mergedConfig = array_merge($existingConfig, $values);
+    $values['config_text_storage_version'] = '2';
+    $values['config_text_storage_hashes'] = self::hashLegacyTextValues($mergedConfig);
 
     \Config::setConfigurationValues('plugin_responsivas', $values);
     $logo_uploaded = false;
