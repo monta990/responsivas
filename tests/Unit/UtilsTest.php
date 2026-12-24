@@ -75,6 +75,17 @@ final class UtilsTest extends TestCase
         );
     }
 
+    public function testApplyPlainTemplatePreservesLiteralAngleBracketText(): void
+    {
+        self::assertSame(
+            'Entrega <Laptop> para Ada',
+            Utils::applyPlainTemplate(
+                'Entrega <Laptop> para {nombre}',
+                ['{nombre}' => 'Ada']
+            )
+        );
+    }
+
     public function testApplyTemplateDoesNotTreatSignatureRulesAsUnderline(): void
     {
         $result = Utils::applyTemplate("Firma: ____________\n__Subrayado__", []);
