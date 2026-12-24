@@ -321,7 +321,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    // htmlspecialchars(). The first migration decodes those values once.
    // Later, per-field fingerprints let us detect values rewritten by an older
    // writer after rollback without decoding untouched canonical text.
-   $legacyEscapedKeys = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::legacyHtmlEscapedTextKeys();
+   $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
    $storedHashes = is_array($existing['config_text_storage_hashes'] ?? null)
       ? $existing['config_text_storage_hashes']
@@ -349,7 +349,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
 
    $mergedTextConfig = array_merge($existing, $to_set);
    $to_set['config_text_storage_version'] = '2';
-   $to_set['config_text_storage_hashes'] = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::hashLegacyTextValues($mergedTextConfig);
+   $to_set['config_text_storage_hashes'] = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig);
 
    // Insertar campos que no existen aún (migrate='keep' o nuevos desde 'since')
    foreach ($schema as $key => $meta) {
