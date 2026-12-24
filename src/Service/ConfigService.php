@@ -95,59 +95,72 @@ final class ConfigService
             return false;
         }
 
-        $temporary = tempnam($directory, 'responsivas_logo_');
-        if ($temporary === false) {
-            return false;
-        }
-
-        $backup = null;
         try {
-            if (!@imagepng($image, $temporary)) {
-                return false;
-            }
-            clearstatcache(true, $temporary);
-            $size = filesize($temporary);
-            if ($size === false || $size > $maxBytes) {
-                return false;
-            }
-
-            // Windows rename() cannot reliably replace an existing file.
-            if (is_file($destination)) {
-                $backup = tempnam($directory, 'responsivas_logo_backup_');
-                if ($backup === false) {
+            return Paths::withLogoLock(static function () use ($image, $destination, $maxBytes, $directory): bool {
+                $temporary = tempnam($directory, 'responsivas_logo_');
+                if ($temporary === false) {
                     return false;
                 }
-                @unlink($backup);
-                if (!@rename($destination, $backup)) {
-                    return false;
-                }
-            }
 
-            if (!@rename($temporary, $destination)) {
-                if ($backup !== null && is_file($backup)) {
-                    @rename($backup, $destination);
-                    $backup = null;
-                }
-                return false;
-            }
-
-            if ($backup !== null && is_file($backup)) {
-                @unlink($backup);
                 $backup = null;
-            }
-            return true;
-        } finally {
-            if (is_file($temporary)) {
-                @unlink($temporary);
-            }
-            if ($backup !== null && is_file($backup)) {
-                // Best-effort restoration if an unexpected exception occurs.
-                if (!is_file($destination)) {
-                    @rename($backup, $destination);
-                } else {
-                    @unlink($backup);
+                $published = false;
+                try {
+                    if (!@imagepng($image, $temporary)) {
+                        return false;
+                    }
+                    clearstatcache(true, $temporary);
+                    $size = filesize($temporary);
+                    if ($size === false || $size > $maxBytes) {
+                        return false;
+                    }
+
+                    // Windows rename() cannot reliably replace an existing file.
+                    // Keep the whole transition under the same lock as readers.
+                    if (is_file($destination)) {
+                        $backup = tempnam($directory, 'responsivas_logo_backup_');
+                        if ($backup === false) {
+                            return false;
+                        }
+                        @unlink($backup);
+                        if (!@rename($destination, $backup)) {
+                            $backup = null;
+                            return false;
+                        }
+                    }
+
+                    if (!@rename($temporary, $destination)) {
+                        if ($backup !== null && is_file($backup) && !is_file($destination)) {
+                            if (@rename($backup, $destination)) {
+                                $backup = null;
+                            }
+                        }
+                        return false;
+                    }
+
+                    $published = true;
+                    if ($backup !== null && is_file($backup)) {
+                        // The new file is fully published. This writer owns
+                        // this backup and may retire it while still locked.
+                        @unlink($backup);
+                        $backup = null;
+                    }
+
+                    return true;
+                } finally {
+                    if (is_file($temporary)) {
+                        @unlink($temporary);
+                    }
+
+                    // Never delete a backup merely because a destination exists.
+                    // If publication or restoration failed, leave the last known
+                    // good logo for logoPath() to recover on the next request.
+                    if (!$published && $backup !== null && is_file($backup) && !is_file($destination)) {
+                        @rename($backup, $destination);
+                    }
                 }
-            }
+            });
+        } catch (\\RuntimeException) {
+            return false;
         }
     }
 
