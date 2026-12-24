@@ -212,7 +212,7 @@ $tests = [
 
     'PDF object authorization enforces GLPI entity access' => static function () use ($assertSame, $assertTrue, $private): void {
         CommonDBTM::$records = [
-            20 => ['fields' => ['entities_id' => 2, 'name' => 'Laptop'], 'viewable' => true],
+            20 => ['fields' => ['entities_id' => 2, 'name' => 'Laptop'], 'viewable' => true, 'can_read' => false],
         ];
         Session::$allowedEntities = [1];
         $assertSame(null, $private(PdfBuilder::class, 'loadViewableItem', [new CommonDBTM(), 20]), 'Cross-entity asset must be rejected.');
