@@ -143,10 +143,9 @@ final class ConfigService
                             return false;
                         }
                         @unlink($backup);
-                        if (!@rename($destination, $backup)) {
-                            $backup = null;
-                            return false;
-                        }
+                        // Publish recovery metadata before the destructive move.
+                        // If the process stops after this point, readers can restore
+                        // the exact backup named by the manifest.
                         $manifestPath = $directory . '/responsivas_logo_recovery.json';
                         $manifestTmp = tempnam($directory, 'responsivas_recovery_');
                         if ($manifestTmp === false
@@ -155,7 +154,11 @@ final class ConfigService
                             if ($manifestTmp !== false && is_file($manifestTmp)) {
                                 @unlink($manifestTmp);
                             }
-                            @rename($backup, $destination);
+                            $backup = null;
+                            return false;
+                        }
+                        if (!@rename($destination, $backup)) {
+                            @unlink($manifestPath);
                             $backup = null;
                             return false;
                         }
