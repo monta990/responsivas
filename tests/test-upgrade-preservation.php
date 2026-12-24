@@ -88,6 +88,7 @@ try {
     $config = Config::getConfigurationValues('plugin_responsivas');
     $assert(($config['company_name'] ?? null) === 'Customer & Company', 'Legacy escaped company name was not normalized during install.');
     $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Legacy escaped template title was not normalized during install.');
+    $assert(($config['currency'] ?? null) === 'USD', 'A non-escaped canonical value must remain unchanged during migration.');
     $assert(($config['currency'] ?? null) === 'USD', 'Currency was overwritten during install.');
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Witness references were overwritten during install.');
     $assert(($config['representante'] ?? null) === 43, 'Representative reference was overwritten during install.');
@@ -119,7 +120,7 @@ try {
     $staleBackup = $pluginDocs . '/responsivas/responsivas_logo_backup_stale';
     file_put_contents($staleBackup, 'older-logo');
     file_put_contents($pluginDocs . '/responsivas/responsivas_logo_recovery.json', json_encode(['backup' => basename($staleBackup)], JSON_THROW_ON_ERROR));
-    $assert(\\GlpiPlugin\\Responsivas\\Paths::logoPath() === $logoPath, 'A published logo must not be replaced by a stale recovery backup.');
+    $assert(\GlpiPlugin\Responsivas\Paths::logoPath() === $logoPath, 'A published logo must not be replaced by a stale recovery backup.');
     $assert(!is_file($staleBackup), 'Completed publication must retire its owned backup.');
     $assert(!is_file($pluginDocs . '/responsivas/responsivas_logo_recovery.json'), 'Completed publication cleanup must clear the manifest.');
 
@@ -138,7 +139,7 @@ try {
     file_put_contents($logoPath, 'published-logo');
     file_put_contents($retainedBackup, 'old-logo');
     file_put_contents($pluginDocs . '/responsivas/responsivas_logo_recovery.json', json_encode(['backup' => basename($retainedBackup)], JSON_THROW_ON_ERROR));
-    $assert(\\GlpiPlugin\\Responsivas\\Paths::deleteLogo(), 'Explicit logo deletion should succeed.');
+    $assert(\GlpiPlugin\Responsivas\Paths::deleteLogo(), 'Explicit logo deletion should succeed.');
     $assert(!is_file($logoPath) && !is_file($retainedBackup), 'Logo deletion must remove published and recovery copies.');
     $assert(!is_file($pluginDocs . '/responsivas/responsivas_logo_recovery.json'), 'Logo deletion must clear recovery metadata.');
 
@@ -157,6 +158,7 @@ try {
     $assert(($config['pc_footer_left_2'] ?? null) === 'CUSTOM-COMPUTER-CODE', 'Update overwrote a custom document footer code.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
     $assert(file_get_contents($logoPath) === $customLogo, 'Update overwrote the administrator logo.');
+    file_put_contents($logoPath, $customLogo); // Restore the fixture after the explicit delete-logo test.
 
     // Simulate an older writer after rollback: it re-escapes fields but
     // leaves the canonical per-field fingerprints untouched. The install
