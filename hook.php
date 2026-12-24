@@ -301,7 +301,7 @@ function plugin_responsivas_install(): bool {
  *  3. Esta función hará el resto automáticamente.
  */
 /** @param array<string, mixed> $existing */
-function plugin_responsivas_migrateConfig(array $existing, bool $forceLegacyTextMigration = false): void {
+function plugin_responsivas_migrateConfig(array $existing): void {
    $schema   = plugin_responsivas_getSchemaFields();
    $defaults = plugin_responsivas_getDefaults();
    $stored_schema_version = $existing['config_schema_version'] ?? '0';
@@ -320,7 +320,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $forceLegacyText
    // Releases before 1.6.12 stored selected plain-text settings after
    // htmlspecialchars(). Migrate those values once without changing the schema
    // version, which intentionally controls the existing keep/reset policy.
-   if ($forceLegacyTextMigration || (int)($existing['config_text_storage_version'] ?? 0) < 1) {
+   if ((int)($existing['config_text_storage_version'] ?? 0) < 1) {
       $legacyEscapedKeys = [
          'timezone', 'watermark_text', 'company_name', 'currency',
          'pc_titulo', 'pri_titulo', 'pho_titulo',
@@ -372,12 +372,11 @@ function plugin_responsivas_migrateConfig(array $existing, bool $forceLegacyText
  */
 function plugin_responsivas_update(mixed $current, mixed $new): bool {
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   // A rollback to a pre-1.6.12 writer can reintroduce escaped text while
-   // leaving the new marker intact. The version GLPI reports here is the
-   // reliable signal that the old writer was active again.
-   $forceLegacyTextMigration = is_string($current)
-      && version_compare($current, '1.6.12', '<');
-   plugin_responsivas_migrateConfig($existing, $forceLegacyTextMigration);
+   // Decode only when the one-time marker is absent. A rollback may leave
+   // the marker at 1 while an older writer re-escapes selected values; without
+   // per-field provenance it is impossible to distinguish those values from
+   // intentional literal entities, so do not blindly decode canonical data.
+   plugin_responsivas_migrateConfig($existing);
 
    // Always invalidate compiled templates and translation caches after update.
    plugin_responsivas_clearCaches();
