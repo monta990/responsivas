@@ -6,6 +6,8 @@ declare(strict_types=1);
  * migration and the external logo/Twig-cache lifecycle.
  */
 require_once __DIR__ . '/fixtures/glpi-stubs.php';
+require_once dirname(__DIR__) . '/src/Paths.php';
+require_once dirname(__DIR__) . '/src/Service/ConfigService.php';
 
 $root = dirname(__DIR__);
 $testRoot = sys_get_temp_dir() . '/responsivas-upgrade-' . bin2hex(random_bytes(6));
