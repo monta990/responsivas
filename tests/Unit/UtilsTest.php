@@ -64,6 +64,20 @@ final class UtilsTest extends TestCase
         self::assertStringContainsString('Last paragraph', $result);
     }
 
+    public function testApplyTemplatePreservesLiteralTagShapedTitleText(): void
+    {
+        $result = Utils::applyTemplatePreservingLiteralTags(
+            'Model <A> **Premium**',
+            []
+        );
+
+        self::assertStringContainsString('&lt;A&gt;', $result);
+        self::assertStringContainsString(
+            '<span style="font-weight:bold">Premium</span>',
+            $result
+        );
+    }
+
     public function testApplyPlainTemplateReturnsHumanReadableSubjectText(): void
     {
         self::assertSame(
