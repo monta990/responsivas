@@ -232,6 +232,33 @@ $tests = [
         );
     },
 
+    'PDF builders skip empty inventory before validating unused templates' => static function () use ($assertThrows): void {
+        CommonDBTM::$records = [
+            990 => [
+                'fields' => ['id' => 990, 'name' => 'Test User'],
+                'viewable' => true,
+                'can_read' => true,
+            ],
+        ];
+        Config::$values['plugin_responsivas'] = ['cellphone_type_id' => 5];
+
+        $assertThrows(
+            static fn() => PdfBuilder::buildComputerPdf(990),
+            \\DomainException::class,
+            'Computer generation with no assigned computers must skip template validation and report no inventory.'
+        );
+        $assertThrows(
+            static fn() => PdfBuilder::buildPrinterPdf(990),
+            \\DomainException::class,
+            'Printer generation with no assigned printers must skip template validation and report no inventory.'
+        );
+        $assertThrows(
+            static fn() => PdfBuilder::buildPhonePdf(990),
+            \\DomainException::class,
+            'Phone generation with no assigned phones must skip template validation and report no inventory.'
+        );
+    },
+
     'PDF object authorization rejects missing records and invalid IDs' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [];
         Session::$allowedEntities = [1];
