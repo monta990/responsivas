@@ -112,7 +112,10 @@ final class Paths
         $path = $directory . '/logo.png';
 
         return self::withLogoLock(static function () use ($directory, $path): string {
-            if (is_file($path) && !is_link($path)) {
+            if (is_link($path)) {
+                throw new \\RuntimeException('The Responsivas logo path must not be a symbolic link.');
+            }
+            if (is_file($path)) {
                 return $path;
             }
 
