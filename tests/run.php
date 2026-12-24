@@ -244,17 +244,17 @@ $tests = [
 
         $assertThrows(
             static fn() => PdfBuilder::buildComputerPdf(990),
-            \\DomainException::class,
+            \DomainException::class,
             'Computer generation with no assigned computers must skip template validation and report no inventory.'
         );
         $assertThrows(
             static fn() => PdfBuilder::buildPrinterPdf(990),
-            \\DomainException::class,
+            \DomainException::class,
             'Printer generation with no assigned printers must skip template validation and report no inventory.'
         );
         $assertThrows(
             static fn() => PdfBuilder::buildPhonePdf(990),
-            \\DomainException::class,
+            \DomainException::class,
             'Phone generation with no assigned phones must skip template validation and report no inventory.'
         );
     },
