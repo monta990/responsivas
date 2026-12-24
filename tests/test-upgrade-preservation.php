@@ -99,6 +99,16 @@ try {
     $customLogo = "custom-logo-content\n";
     file_put_contents($logoPath, $customLogo);
 
+    // A process interruption during Windows-compatible logo replacement
+    // can leave the previous logo under its recovery name. logoPath() restores it.
+    $interruptedLogo = $pluginDocs . '/responsivas_logo_backup_interrupted';
+    if (is_file($logoPath)) {
+        @unlink($logoPath);
+    }
+    file_put_contents($interruptedLogo, 'recoverable-logo-content');
+    $assert(\\GlpiPlugin\\Responsivas\\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
+    $assert(file_get_contents($logoPath) === 'recoverable-logo-content', 'An interrupted replacement must recover the previous logo.');
+
     // An update with the current schema must not reset settings or replace the
     // custom logo. It must add only missing schema keys.
     $assert(plugin_responsivas_update('1.6.7', '1.6.8') === true, 'Plugin update hook should succeed.');
