@@ -333,7 +333,12 @@ $expect(str_contains($manualSource, '$targetUser->can($userId, READ)'), 'Manual 
 $expect(str_contains($previewSource, 'Session::haveRight(\\Config::$rightname, UPDATE)'), 'Configuration previews must require config update rights.');
 $expect(str_contains($mailController, "\$request->isMethod('POST')"), 'Mail endpoint must reject non-POST requests.');
 $expect(str_contains($resourceSource, 'Session::checkRight(\\Config::$rightname, UPDATE)'), 'Institutional logo resource must be protected by config permissions.');
-$expect(str_contains($pdfBuilder, '->canView()') && str_contains($pdfBuilder, 'haveAccessToEntity'), 'PDF asset queries must enforce item and entity visibility.');
+$expect(
+    str_contains($pdfBuilder, '$item->can($id, READ)')
+        && !str_contains($pdfBuilder, '$item->canView()')
+        && str_contains($pdfBuilder, "'is_template' => 0"),
+    'PDF asset queries must use item-level READ authorization and exclude templates.'
+);
 $mailServiceSource = $read('src/Service/MailService.php');
 $expect(
     substr_count($pdfBuilder, '$user->can($user_id, READ)') >= 3
