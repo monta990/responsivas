@@ -317,10 +317,11 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
       }
    }
 
-   // Stored values cannot distinguish legacy escaped text from intentional
-   // literal entities. Preserve ambiguous database values during upgrades;
-   // normalize only explicitly versioned legacy JSON imports.
-   $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
+   // Rows without canonical storage metadata are known to come from a
+   // pre-1.6.12 database writer during initial installation. Normalize only
+   // that state. Matching per-field hashes identify canonical values and
+   // protect intentional literal entities from repeated decoding after rollback.
+   $legacyEscapedKeys = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
    $storedHashValue = $existing['config_text_storage_hashes'] ?? null;
    if (is_array($storedHashValue)) {
@@ -337,11 +338,12 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
          continue;
       }
 
-      // Hash drift proves only changed bytes, not HTML encoding.
-      // Preserve ambiguous values rather than destructively decoding them.
-      $shouldDecode = false;
+      $knownCanonical = $storageVersion >= 2
+         && isset($storedHashes[$key])
+         && hash_equals((string)$storedHashes[$key], hash('sha256', $existing[$key]));
+      $shouldDecode = $storageVersion < 2 && $detectLegacyRewrites === false;
 
-      if ($shouldDecode) {
+      if (!$knownCanonical && $shouldDecode) {
          $to_set[$key] = html_entity_decode(
             $existing[$key],
             ENT_QUOTES | ENT_HTML5,
