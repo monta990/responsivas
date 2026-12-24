@@ -71,15 +71,55 @@ final class Paths
         return GLPI_ROOT . '/files/_plugins/responsivas';
     }
 
+    /**
+     * Serialize logo publication and recovery across requests.
+     *
+     * The lock file is intentionally persistent: deleting it after unlock
+     * would allow concurrent requests to lock different inodes.
+     */
+    public static function withLogoLock(callable $callback): mixed
+    {
+        $directory = self::filesDir();
+        if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new \\RuntimeException('Could not create the Responsivas logo directory.');
+        }
+
+        $lockPath = $directory . '/responsivas_logo.lock';
+        if (is_link($lockPath)) {
+            throw new \\RuntimeException('The Responsivas logo lock must not be a symbolic link.');
+        }
+
+        $handle = @fopen($lockPath, 'c');
+        if ($handle === false) {
+            throw new \\RuntimeException('Could not open the Responsivas logo lock.');
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                throw new \\RuntimeException('Could not acquire the Responsivas logo lock.');
+            }
+
+            return $callback();
+        } finally {
+            @flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
     public static function logoPath(): string
     {
         $directory = self::filesDir();
         $path = $directory . '/logo.png';
-        $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
 
-        // Recover a logo if the process stopped after moving the old file
-        // aside but before installing the replacement.
-        if (!is_file($path)) {
+        return self::withLogoLock(static function () use ($directory, $path): string {
+            if (is_file($path) && !is_link($path)) {
+                return $path;
+            }
+
+            // A crash may occur after moving the previous logo aside but
+            // before publishing the replacement. Recover only while holding
+            // the same lock used by writers. Never clean backups from a reader.
+            $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
             $backups = array_values(array_filter(
                 $backups,
                 static fn(string $candidate): bool => is_file($candidate) && !is_link($candidate)
@@ -88,24 +128,19 @@ final class Paths
                 $backups,
                 static fn(string $left, string $right): int => (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0)
             );
-            if (isset($backups[0])) {
-                if (!@rename($backups[0], $path) && @copy($backups[0], $path)) {
-                    @unlink($backups[0]);
-                }
-            }
-        }
 
-        // A valid published logo takes precedence over stale recovery copies
-        // left behind if the process stopped after installing the new file.
-        if (is_file($path)) {
-            foreach ($backups as $backup) {
-                if (is_file($backup) && !is_link($backup)) {
-                    @unlink($backup);
-                }
+            if (!isset($backups[0])) {
+                return $path;
             }
-        }
 
-        return $path;
+            if (!@rename($backups[0], $path)) {
+                // Keep the recovery copy intact and make the failed recovery
+                // visible to the caller instead of silently returning a 404.
+                throw new \\RuntimeException('The previous Responsivas logo could not be recovered.');
+            }
+
+            return $path;
+        });
     }
 
     public static function assetPath(string $file): string
