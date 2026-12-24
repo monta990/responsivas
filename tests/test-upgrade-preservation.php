@@ -106,13 +106,13 @@ try {
         @unlink($logoPath);
     }
     file_put_contents($interruptedLogo, $customLogo);
-    $assert(\\GlpiPlugin\\Responsivas\\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
+    $assert(\GlpiPlugin\Responsivas\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
     $assert(file_get_contents($logoPath) === $customLogo, 'An interrupted replacement must recover the previous logo.');
 
     // A reader must never delete a backup that may still belong to a writer.
     $retainedBackup = $pluginDocs . '/responsivas/responsivas_logo_backup_owned';
     file_put_contents($retainedBackup, 'writer-owned-backup');
-    \\GlpiPlugin\\Responsivas\\Paths::logoPath();
+    \GlpiPlugin\Responsivas\Paths::logoPath();
     $assert(is_file($retainedBackup), 'A logo read must not delete a backup it does not own.');
     @unlink($retainedBackup);
 
