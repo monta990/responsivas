@@ -148,10 +148,13 @@ class PDF extends \TCPDF {
     }
 
         public function Header(): void {
-        $img_file = Paths::logoPath();
-        if (is_readable($img_file)) {
-            $this->Image($img_file, 20, 10, 80, 0, '', '', '', true, 300);
-        }
+        Paths::withLogoFile(function (string $img_file): void {
+            if (is_file($img_file) && is_readable($img_file)) {
+                // TCPDF reads the image before returning; keep the lock until
+                // that read completes so an upload cannot move the path away.
+                $this->Image($img_file, 20, 10, 80, 0, '', '', '', true, 300);
+            }
+        });
 
         $cfg = \Config::getConfigurationValues('plugin_responsivas');
         $this->SetFont(

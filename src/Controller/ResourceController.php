@@ -17,23 +17,24 @@ final class ResourceController extends AbstractController
         \Session::checkLoginUser();
         \Session::checkRight(\Config::$rightname, UPDATE);
 
-        $path = Paths::logoPath();
-        if (!is_file($path) || !is_readable($path)) {
-            return new Response('', 404);
-        }
+        return Paths::withLogoFile(static function (string $path): Response {
+            if (!is_file($path) || !is_readable($path)) {
+                return new Response('', 404);
+            }
 
-        $content = file_get_contents($path);
-        if ($content === false) {
-            return new Response('', 404);
-        }
+            $content = file_get_contents($path);
+            if ($content === false) {
+                return new Response('', 404);
+            }
 
-        $mime = mime_content_type($path) ?: 'image/png';
-        return new Response($content, 200, [
-            'Content-Type' => $mime,
-            'Content-Length' => (string)strlen($content),
-            'Cache-Control' => 'private, max-age=86400',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+            $mime = mime_content_type($path) ?: 'image/png';
+            return new Response($content, 200, [
+                'Content-Type' => $mime,
+                'Content-Length' => (string)strlen($content),
+                'Cache-Control' => 'private, max-age=86400',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        });
     }
 
 }
