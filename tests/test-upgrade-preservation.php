@@ -114,6 +114,20 @@ try {
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
     $assert(file_get_contents($logoPath) === $customLogo, 'Update overwrote the administrator logo.');
 
+    // A rollback to an older writer may leave the marker at 1 while
+    // reintroducing escaped values. The reported source version must trigger
+    // a one-time repair on the next upgrade.
+    Config::$values['plugin_responsivas'] = [
+        'company_name' => 'Rollback &amp; Company',
+        'pc_titulo' => 'Rollback &lt;Laptop&gt;',
+        'config_text_storage_version' => '1',
+        'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
+    ];
+    $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade after rollback should succeed.');
+    $config = Config::getConfigurationValues('plugin_responsivas');
+    $assert(($config['company_name'] ?? null) === 'Rollback & Company', 'Upgrade after rollback must repair escaped company text even when the marker is stale.');
+    $assert(($config['pc_titulo'] ?? null) === 'Rollback <Laptop>', 'Upgrade after rollback must repair escaped title text even when the marker is stale.');
+
     // Simulate an older schema. Keep-fields survive; reset-fields return to
     // their declared default, exactly as the lifecycle contract documents.
     Config::$values['plugin_responsivas'] = [
