@@ -101,13 +101,20 @@ try {
 
     // A process interruption during Windows-compatible logo replacement
     // can leave the previous logo under its recovery name. logoPath() restores it.
-    $interruptedLogo = $pluginDocs . '/responsivas_logo_backup_interrupted';
+    $interruptedLogo = $pluginDocs . '/responsivas/responsivas_logo_backup_interrupted';
     if (is_file($logoPath)) {
         @unlink($logoPath);
     }
-    file_put_contents($interruptedLogo, 'recoverable-logo-content');
+    file_put_contents($interruptedLogo, $customLogo);
     $assert(\\GlpiPlugin\\Responsivas\\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
-    $assert(file_get_contents($logoPath) === 'recoverable-logo-content', 'An interrupted replacement must recover the previous logo.');
+    $assert(file_get_contents($logoPath) === $customLogo, 'An interrupted replacement must recover the previous logo.');
+
+    // A reader must never delete a backup that may still belong to a writer.
+    $retainedBackup = $pluginDocs . '/responsivas/responsivas_logo_backup_owned';
+    file_put_contents($retainedBackup, 'writer-owned-backup');
+    \\GlpiPlugin\\Responsivas\\Paths::logoPath();
+    $assert(is_file($retainedBackup), 'A logo read must not delete a backup it does not own.');
+    @unlink($retainedBackup);
 
     // An update with the current schema must not reset settings or replace the
     // custom logo. It must add only missing schema keys.
@@ -124,19 +131,19 @@ try {
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
     $assert(file_get_contents($logoPath) === $customLogo, 'Update overwrote the administrator logo.');
 
-    // A rollback to an older writer may leave the marker at 1 while
-    // reintroducing escaped values. The reported source version must trigger
-    // a one-time repair on the next upgrade.
+    // A stale marker after rollback is ambiguous: these values may be
+    // intentional literal entities written by 1.6.12. The install/update
+    // lifecycle must not destructively decode canonical data a second time.
     Config::$values['plugin_responsivas'] = [
-        'company_name' => 'Rollback &amp; Company',
-        'pc_titulo' => 'Rollback &lt;Laptop&gt;',
+        'company_name' => 'Literal &amp; Company',
+        'pc_titulo' => 'Model <Laptop>',
         'config_text_storage_version' => '1',
         'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
     ];
-    $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade after rollback should succeed.');
+    $assert(plugin_responsivas_install() === true, 'Re-running the install lifecycle should succeed.');
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Rollback & Company', 'Upgrade after rollback must repair escaped company text even when the marker is stale.');
-    $assert(($config['pc_titulo'] ?? null) === 'Rollback <Laptop>', 'Upgrade after rollback must repair escaped title text even when the marker is stale.');
+    $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'A stale marker must not cause intentional entity text to be decoded twice.');
+    $assert(($config['pc_titulo'] ?? null) === 'Model <Laptop>', 'Literal angle-bracket title text must survive a repeated install lifecycle.');
 
     // Simulate an older schema. Keep-fields survive; reset-fields return to
     // their declared default, exactly as the lifecycle contract documents.
