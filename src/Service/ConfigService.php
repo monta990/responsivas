@@ -412,7 +412,7 @@ final class ConfigService
 
         $mergedValues = array_merge($current, $values);
         $values['config_text_storage_version'] = '2';
-        $values['config_text_storage_hashes'] = self::hashLegacyTextValues($mergedValues);
+        $values['config_text_storage_hashes'] = json_encode(self::hashLegacyTextValues($mergedValues), JSON_THROW_ON_ERROR);
 
         \Config::setConfigurationValues('plugin_responsivas', $values);
 
@@ -623,7 +623,7 @@ if (isset($_POST['update'])) {
     $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
     $mergedConfig = array_merge($existingConfig, $values);
     $values['config_text_storage_version'] = '2';
-    $values['config_text_storage_hashes'] = self::hashLegacyTextValues($mergedConfig);
+    $values['config_text_storage_hashes'] = json_encode(self::hashLegacyTextValues($mergedConfig), JSON_THROW_ON_ERROR);
 
     \Config::setConfigurationValues('plugin_responsivas', $values);
     $logo_uploaded = false;
