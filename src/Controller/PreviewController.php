@@ -69,7 +69,7 @@ final class PreviewController extends AbstractController
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 Paths::routeUrl('config')
             );
-        } catch (\RuntimeException $e) {
+        } catch (\DomainException|\RuntimeException $e) {
             \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 Paths::routeUrl('config')
