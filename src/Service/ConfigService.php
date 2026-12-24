@@ -157,6 +157,7 @@ final class ConfigService
                     }
 
                     $published = true;
+                    @chmod($destination, 0644);
                     if ($backup !== null && is_file($backup)) {
                         // The new file is fully published. This writer owns
                         // this backup and may retire it while still locked.
@@ -433,9 +434,7 @@ final class ConfigService
                     imagesavealpha($img, true);
                     $logoImported = self::writePngLogo($img, Paths::logoPath(), 700 * 1024);
                     unset($img);
-                    if ($logoImported) {
-                        @chmod(Paths::logoPath(), 0644);
-                    } else {
+                    if (!$logoImported) {
                         $skipped[] = 'logo';
                     }
                 } else {
@@ -692,7 +691,6 @@ if (isset($_POST['update'])) {
                 \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($errorMessage, false, ERROR);
             }
             if ($imageWritten) {
-                chmod($logoPath, 0644);
                 \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
                     __('Logo updated successfully.', 'responsivas'), false, INFO
                 );

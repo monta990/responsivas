@@ -2573,7 +2573,7 @@ HTML;
          $pc_vars['{proveedor}']          = $pc_vu_demo_vars['{proveedor}'];
          $pc_vars['{clausula_vida_util}'] = $clausula_vida_util_demo;
 
-         $pc_titulo = Utils::applyTemplate($config['pc_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pc_vars);
+         $pc_titulo = Utils::applyTemplatePreservingLiteralTags($config['pc_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pc_vars);
          $pc_intro  = Utils::applyTemplate($config['pc_intro']  ?? '', $pc_vars);
          $pc_cuerpo_template = $config['pc_cuerpo'] ?? '';
          if (!str_contains($pc_cuerpo_template, '{clausula_vida_util}')) {
@@ -2626,7 +2626,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Computo_DEMO
             '{fecha}' => Utils::escape(Utils::dateToText($_SESSION['glpi_currenttime'], $config['timezone'])),
             '{lugar}' => $location,
          ];
-         $pri_titulo = Utils::applyTemplate($config['pri_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pri_vars);
+         $pri_titulo = Utils::applyTemplatePreservingLiteralTags($config['pri_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pri_vars);
          $pri_intro  = Utils::applyTemplate($config['pri_intro']  ?? '', $pri_vars);
          $pri_cuerpo = Utils::renderTemplate(Utils::applyTemplate($config['pri_cuerpo'] ?? '', $pri_vars));
 
@@ -2674,7 +2674,7 @@ return ['pdf' => $pdf, 'filename' => self::makeFilename('Responsiva_Impresora_DE
          '{representante}'      => Utils::escape($rep),
          '{clausula_vida_util}' => 'La vida útil estimada se determinará conforme a los registros del activo y a la política interna aplicable.',
       ];
-      $pho_titulo    = Utils::applyTemplate($config['pho_titulo'] ?? 'CONTRATO DE COMODATO', $pho_vars);
+      $pho_titulo    = Utils::applyTemplatePreservingLiteralTags($config['pho_titulo'] ?? 'CONTRATO DE COMODATO', $pho_vars);
       $pho_apertura  = Utils::applyTemplate($config['pho_apertura']  ?? '', $pho_vars);
       // Preview clauses use the same flowing layout as real phone loan contracts.
       $pho_clausulas = Utils::renderTemplate(
