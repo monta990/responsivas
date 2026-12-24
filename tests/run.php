@@ -126,6 +126,26 @@ $tests = [
         $assertSame(2, $count, 'The badge must include recursive item READ and omit denied records and templates.');
     },
 
+    'User-tab getCounts applies production template filters' => static function () use ($assertSame, $private): void {
+        CommonDBTM::$records = [
+            901 => ['fields' => ['id' => 901, 'users_id' => 990, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+            902 => ['fields' => ['id' => 902, 'users_id' => 990, 'is_deleted' => 0, 'is_template' => 1, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+            903 => ['fields' => ['id' => 903, 'users_id' => 990, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+        ];
+        Config::$values['plugin_responsivas'] = ['cellphone_type_id' => 0];
+        $cache = new \\ReflectionProperty(UserTab::class, 'cache');
+        $cache->setAccessible(true);
+        $cache->setValue(null, []);
+        $getCounts = new \\ReflectionMethod(UserTab::class, 'getCounts');
+        $getCounts->setAccessible(true);
+
+        $counts = $getCounts->invoke(null, 990);
+        $assertSame(2, $counts['computers'], 'Production computer badge query must exclude templates.');
+        $assertSame(2, $counts['printers'], 'Production printer badge query must exclude templates.');
+        $assertSame(0, $counts['phones'], 'Phone badge remains disabled without a configured type.');
+        $assertSame(4, $counts['total'], 'Badge total must sum only eligible non-template assets.');
+    },
+
     'User-tab badge counts respect allowed and denied root entity access' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [
             86 => ['fields' => ['id' => 86, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 0], 'viewable' => true, 'can_read' => false],
