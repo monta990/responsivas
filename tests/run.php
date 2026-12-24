@@ -232,7 +232,7 @@ $tests = [
         );
     },
 
-    'Configuration import preserves ambiguous unversioned text and normalizes known legacy exports' => static function () use ($assertSame, $private): void {
+    'Configuration import preserves ambiguous unversioned text and normalizes known legacy exports' => static function () use ($assertSame): void {
         $import = static function (array $payload): void {
             $path = tempnam(sys_get_temp_dir(), 'responsivas-config-import-');
             if ($path === false) {
@@ -242,6 +242,7 @@ $tests = [
                 $json = json_encode($payload, JSON_THROW_ON_ERROR);
                 file_put_contents($path, $json);
                 $method = new ReflectionMethod(ConfigService::class, 'importConfiguration');
+                $method->setAccessible(true);
                 $method->invoke(null, [
                     'error' => UPLOAD_ERR_OK,
                     'size' => strlen($json),
