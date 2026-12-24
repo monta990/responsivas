@@ -32,14 +32,7 @@ class UserTab extends \CommonGLPI {
       $count = 0;
       foreach ($item->find($criteria) as $row) {
          $id = (int)($row['id'] ?? 0);
-         if ($id <= 0 || !$item->getFromDB($id) || !$item->canView()) {
-            continue;
-         }
-
-         if (
-            array_key_exists('entities_id', $item->fields)
-            && !\Session::haveAccessToEntity((int)$item->fields['entities_id'])
-         ) {
+         if ($id <= 0 || !$item->getFromDB($id) || !$item->can($id, READ)) {
             continue;
          }
 
@@ -63,11 +56,13 @@ class UserTab extends \CommonGLPI {
       $computers = self::countViewableItems(\Computer::class, [
          'users_id' => $user_id,
          'is_deleted' => 0,
+         'is_template' => 0,
       ]);
 
       $printers = self::countViewableItems(\Printer::class, [
          'users_id' => $user_id,
          'is_deleted' => 0,
+         'is_template' => 0,
       ]);
 
       $phones = 0;
@@ -75,6 +70,7 @@ class UserTab extends \CommonGLPI {
          $phones = self::countViewableItems(\Phone::class, [
             'users_id' => $user_id,
             'is_deleted' => 0,
+         'is_template' => 0,
             'phonetypes_id' => $cellphone_type_id,
          ]);
       }

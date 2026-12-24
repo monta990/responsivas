@@ -108,7 +108,8 @@ final class ConfigServiceTest extends TestCase
             'format' => 'responsivas-config',
             'format_version' => 1,
             'configuration' => [
-                'company_name' => '  Example Company  ',
+                'company_name' => '  A &amp; B  ',
+                'email_subject' => 'Factura &amp; &quot;cotización&quot;',
                 'timezone' => 'UTC',
                 'watermark_opacity' => 150,
                 'pc_font_size' => '8.56',
@@ -123,7 +124,8 @@ final class ConfigServiceTest extends TestCase
         self::assertInstanceOf(\Symfony\Component\HttpFoundation\RedirectResponse::class, $response);
         $values = Config::getConfigurationValues('plugin_responsivas');
 
-        self::assertSame('Example Company', $values['company_name']);
+        self::assertSame('A & B', $values['company_name']);
+        self::assertSame('Factura & "cotización"', $values['email_subject']);
         self::assertSame('UTC', $values['timezone']);
         self::assertSame(100, $values['watermark_opacity']);
         self::assertSame(8.6, $values['pc_font_size']);

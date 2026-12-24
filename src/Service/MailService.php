@@ -12,6 +12,18 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 
 final class MailService
 {
+    private static function configureSender(\Symfony\Component\Mime\Email $email): void
+    {
+        $sender = \Config::getEmailSender();
+        $address = trim((string)($sender['email'] ?? ''));
+        if ($address !== '') {
+            $email->from(new \Symfony\Component\Mime\Address(
+                $address,
+                (string)($sender['name'] ?? '')
+            ));
+        }
+    }
+
     public static function handle(): Response
     {
         global $CFG_GLPI;
@@ -67,14 +79,15 @@ if (($_POST['mode'] ?? '') === 'test') {
    $admin_user->getFromDB($admin_id);
 
    // Valores HTML-escapados: el template ya viene escapado, los vars deben serlo también
-   $vars = [
-      '{nombre}'  => htmlspecialchars($admin_user->getFriendlyName(), ENT_QUOTES, 'UTF-8'),
-      '{empresa}' => htmlspecialchars($config['company_name'] ?? '', ENT_QUOTES, 'UTF-8'),
-      '{fecha}'   => htmlspecialchars((new \DateTime('now', new \DateTimeZone($config['timezone'] ?? date_default_timezone_get())))->format('d/m/Y'), ENT_QUOTES, 'UTF-8'),
+   $plainVars = [
+      '{nombre}'  => $admin_user->getFriendlyName(),
+      '{empresa}' => (string)($config['company_name'] ?? ''),
+      '{fecha}'   => (new \DateTime('now', new \DateTimeZone($config['timezone'] ?? date_default_timezone_get())))->format('d/m/Y'),
    ];
+   $vars = array_map(static fn(string $value): string => Utils::escape($value), $plainVars);
 
    // responsivasApplyTemplate: ** * __ en orden correcto, luego sustituye variables
-   $email_subject = '[PRUEBA] ' . strip_tags(Utils::applyTemplate($email_subject_tpl, $vars));
+   $email_subject = '[PRUEBA] ' . Utils::applyPlainTemplate($email_subject_tpl, $plainVars);
    $body_safe     = nl2br(Utils::applyTemplate($email_body_tpl, $vars));
    $footer_raw    = Utils::applyTemplate($email_footer_tpl, $vars);
    $footer_safe   = !empty(trim($email_footer_tpl))
@@ -104,12 +117,7 @@ HTML;
    try {
       $mailer = new \GLPIMailer();
       $email  = $mailer->getEmail();
-      global $CFG_GLPI;
-      $fromName  = trim($CFG_GLPI['from_email_name']  ?? $CFG_GLPI['admin_email_name'] ?? '');
-      $fromEmail = trim($CFG_GLPI['from_email']        ?? $CFG_GLPI['admin_email']      ?? '');
-      if ($fromEmail !== '' && $fromName !== '') {
-         $email->from(new \Symfony\Component\Mime\Address($fromEmail, $fromName));
-      }
+      self::configureSender($email);
       $email->subject($email_subject);
       $email->to($test_email);
       $email->html($body_html);
@@ -200,14 +208,15 @@ if (empty($email_subject_tpl) || empty($email_body_tpl)) {
  * Sustitución de variables {nombre}, {empresa}, {fecha}
  * ============================ */
 // Valores HTML-escapados: el template ya viene escapado, los vars deben serlo también
-$vars = [
-   '{nombre}'  => htmlspecialchars($user->getFriendlyName(), ENT_QUOTES, 'UTF-8'),
-   '{empresa}' => htmlspecialchars($config['company_name'] ?? '', ENT_QUOTES, 'UTF-8'),
-   '{fecha}'   => htmlspecialchars((new \DateTime('now', new \DateTimeZone($config['timezone'] ?? date_default_timezone_get())))->format('d/m/Y'), ENT_QUOTES, 'UTF-8'),
+$plainVars = [
+   '{nombre}'  => $user->getFriendlyName(),
+   '{empresa}' => (string)($config['company_name'] ?? ''),
+   '{fecha}'   => (new \DateTime('now', new \DateTimeZone($config['timezone'] ?? date_default_timezone_get())))->format('d/m/Y'),
 ];
+$vars = array_map(static fn(string $value): string => Utils::escape($value), $plainVars);
 
 // responsivasApplyTemplate: ** * __ en orden correcto, luego sustituye variables
-$email_subject = strip_tags(Utils::applyTemplate($email_subject_tpl, $vars));
+$email_subject = Utils::applyPlainTemplate($email_subject_tpl, $plainVars);
 
 /* ============================
  * Generar PDFs
@@ -222,11 +231,27 @@ if (!$send_computers && !$send_printers && !$send_phones) {
    $send_computers = $send_printers = $send_phones = true;
 }
 
-$pdfs = Generator::generateSelected($user_id, [
-   'computers' => $send_computers,
-   'printers'  => $send_printers,
-   'phones'    => $send_phones,
-]);
+try {
+   $pdfs = Generator::generateSelected($user_id, [
+      'computers' => $send_computers,
+      'printers'  => $send_printers,
+      'phones'    => $send_phones,
+   ]);
+} catch (MissingEntityLocationException $e) {
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, WARNING);
+   return $redirect_user($user_id);
+} catch (\RuntimeException $e) {
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
+   return $redirect_user($user_id);
+} catch (\Throwable $e) {
+   \Toolbox::logInFile('responsivas', '[pdf-generation] ' . $e->getMessage() . "\n");
+   \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
+      __('A responsibility document could not be generated. Check the GLPI error log for details.', 'responsivas'),
+      false,
+      ERROR
+   );
+   return $redirect_user($user_id);
+}
 
 if (empty($pdfs)) {
    \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
@@ -273,12 +298,7 @@ try {
    $mailer = new \GLPIMailer();
    $email  = $mailer->getEmail();
 
-   global $CFG_GLPI;
-   $fromName  = trim($CFG_GLPI['from_email_name']  ?? $CFG_GLPI['admin_email_name'] ?? '');
-   $fromEmail = trim($CFG_GLPI['from_email']        ?? $CFG_GLPI['admin_email']      ?? '');
-   if ($fromEmail !== '' && $fromName !== '') {
-      $email->from(new \Symfony\Component\Mime\Address($fromEmail, $fromName));
-   }
+   self::configureSender($email);
    $email->subject($email_subject);
    $email->to($user_email);
    $email->html($body_html);

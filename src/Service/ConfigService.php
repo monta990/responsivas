@@ -61,6 +61,96 @@ final class ConfigService
         ];
     }
 
+    /**
+     * Configuration keys that older releases escaped before persisting them.
+     *
+     * @return list<string>
+     */
+    private static function legacyHtmlEscapedTextKeys(): array
+    {
+        $keys = [
+            'timezone', 'watermark_text', 'company_name', 'currency',
+            'pc_titulo', 'pri_titulo', 'pho_titulo',
+            'pc_inspection_title', 'pc_return_title',
+            'pri_inspection_title', 'pri_return_title',
+            'pho_inspection_title', 'pho_return_title',
+            'email_subject',
+        ];
+        foreach (['pc', 'pri', 'pho'] as $type) {
+            foreach (['left_1', 'right_1', 'left_2', 'right_2'] as $position) {
+                $keys[] = "{$type}_footer_{$position}";
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * Normalize a PNG into a temporary file and replace the configured logo
+     * only after the encoded result satisfies the common size limit.
+     */
+    private static function writePngLogo(mixed $image, string $destination, int $maxBytes): bool
+    {
+        $directory = Paths::filesDir();
+        if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
+            return false;
+        }
+
+        $temporary = tempnam($directory, 'responsivas_logo_');
+        if ($temporary === false) {
+            return false;
+        }
+
+        $backup = null;
+        try {
+            if (!@imagepng($image, $temporary)) {
+                return false;
+            }
+            clearstatcache(true, $temporary);
+            $size = filesize($temporary);
+            if ($size === false || $size > $maxBytes) {
+                return false;
+            }
+
+            // Windows rename() cannot reliably replace an existing file.
+            if (is_file($destination)) {
+                $backup = tempnam($directory, 'responsivas_logo_backup_');
+                if ($backup === false) {
+                    return false;
+                }
+                @unlink($backup);
+                if (!@rename($destination, $backup)) {
+                    return false;
+                }
+            }
+
+            if (!@rename($temporary, $destination)) {
+                if ($backup !== null && is_file($backup)) {
+                    @rename($backup, $destination);
+                    $backup = null;
+                }
+                return false;
+            }
+
+            if ($backup !== null && is_file($backup)) {
+                @unlink($backup);
+                $backup = null;
+            }
+            return true;
+        } finally {
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
+            if ($backup !== null && is_file($backup)) {
+                // Best-effort restoration if an unexpected exception occurs.
+                if (!is_file($destination)) {
+                    @rename($backup, $destination);
+                } else {
+                    @unlink($backup);
+                }
+            }
+        }
+    }
+
     public static function export(): Response
     {
         \Session::checkLoginUser();
@@ -69,6 +159,7 @@ final class ConfigService
         $data = [
             'format' => 'responsivas-config',
             'format_version' => 1,
+            'text_storage_version' => 1,
             'plugin_version' => plugin_version_responsivas()['version'] ?? PLUGIN_RESPONSIVAS_VERSION,
             'exported_at' => gmdate('c'),
             'configuration' => [],
@@ -179,6 +270,20 @@ final class ConfigService
             }
         }
 
+        // Backups before 1.6.12 may contain HTML entities in fields that were
+        // escaped before saving. Normalize those fields once during import.
+        if ((int)($data['text_storage_version'] ?? 0) < 1) {
+            foreach (self::legacyHtmlEscapedTextKeys() as $key) {
+                if (isset($values[$key]) && is_string($values[$key])) {
+                    $values[$key] = html_entity_decode(
+                        $values[$key],
+                        ENT_QUOTES | ENT_HTML5,
+                        'UTF-8'
+                    );
+                }
+            }
+        }
+
         global $DB;
         foreach (['testigo_1','testigo_2','representante'] as $key) {
             if (!empty($values[$key])) {
@@ -270,27 +375,20 @@ final class ConfigService
         if (is_array($data['logo'] ?? null) && isset($data['logo']['data'])) {
             $mime = (string)($data['logo']['mime'] ?? '');
             $decoded = base64_decode((string)$data['logo']['data'], true);
-            if ($decoded !== false && $mime === 'image/png' && strlen($decoded) <= (500 * 1024)) {
-                if (!is_dir(Paths::filesDir())) @mkdir(Paths::filesDir(), 0755, true);
-                $tmp = tempnam(Paths::filesDir(), 'responsivas_import_');
-                if ($tmp !== false) {
-                    $img = @imagecreatefromstring($decoded);
-                    if ($img !== false) {
-                        imagealphablending($img, false);
-                        imagesavealpha($img, true);
-                    }
-                    if ($img !== false && @imagepng($img, $tmp)) {
-                        unset($img);
-                        if (@rename($tmp, Paths::logoPath())) {
-                            @chmod(Paths::logoPath(), 0644);
-                            $logoImported = true;
-                        } else {
-                            @unlink($tmp);
-                        }
+            if ($decoded !== false && $mime === 'image/png' && strlen($decoded) <= (700 * 1024)) {
+                $img = @imagecreatefromstring($decoded);
+                if ($img !== false) {
+                    imagealphablending($img, false);
+                    imagesavealpha($img, true);
+                    $logoImported = self::writePngLogo($img, Paths::logoPath(), 700 * 1024);
+                    unset($img);
+                    if ($logoImported) {
+                        @chmod(Paths::logoPath(), 0644);
                     } else {
-                        if ($img !== false) unset($img);
-                        @unlink($tmp);
+                        $skipped[] = 'logo';
                     }
+                } else {
+                    $skipped[] = 'logo';
                 }
             } else {
                 $skipped[] = 'logo';
@@ -379,7 +477,7 @@ if (isset($_POST['update'])) {
 
     $values = [
         'timezone'             => (function () {
-            $tz = Utils::escape($_POST['timezone'] ?? '');
+            $tz = trim((string)($_POST['timezone'] ?? ''));
             return in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : 'America/Hermosillo';
         })(),
         'check_updates'        => isset($_POST['check_updates']) ? 1 : 0,
@@ -387,17 +485,17 @@ if (isset($_POST['update'])) {
         'show_qr'              => isset($_POST['show_qr']),
         'pdf_compression'      => isset($_POST['pdf_compression'])      ? 1 : 0,
         'pdf_protection'       => isset($_POST['pdf_protection'])       ? 1 : 0,
-        'watermark_text'       => mb_substr(Utils::escape(trim($_POST['watermark_text'] ?? '')), 0, 40),
+        'watermark_text'       => mb_substr(trim($_POST['watermark_text'] ?? ''), 0, 40),
         'watermark_opacity'    => max(5, min(100, (int)($_POST['watermark_opacity'] ?? 25))),
-        'company_name'         => Utils::escape(trim($_POST['company_name'] ?? '')),
-        'currency'             => Utils::escape(trim($_POST['currency']      ?? '')),
+        'company_name'         => trim($_POST['company_name'] ?? ''),
+        'currency'             => trim($_POST['currency']      ?? ''),
         'testigo_1'            => (int)($_POST['testigo_1']       ?? 0),
         'testigo_2'            => (int)($_POST['testigo_2']       ?? 0),
         'representante'        => (int)($_POST['representante']   ?? 0),
         'cellphone_type_id'    => (int)($_POST['cellphone_type_id'] ?? 0),
 
         'pc_font_size'          => self::normalizeFontSize($_POST['pc_font_size'] ?? ($config['pc_font_size'] ?? 10), $config['pc_font_size'] ?? 10),
-        'pc_titulo'             => Utils::escape(trim($_POST['pc_titulo']  ?? '')),
+        'pc_titulo'             => trim($_POST['pc_titulo']  ?? ''),
         'pc_intro'              => trim($_POST['pc_intro']   ?? ''),
         'pc_cuerpo'             => trim($_POST['pc_cuerpo']  ?? ''),
         'pc_vida_util_factura'  => trim($_POST['pc_vida_util_factura'] ?? ''),
@@ -405,13 +503,13 @@ if (isset($_POST['update'])) {
         'pc_show_comodato_sigs' => isset($_POST['pc_show_comodato_sigs']) ? 1 : 0,
 
         'pri_font_size'          => self::normalizeFontSize($_POST['pri_font_size'] ?? ($config['pri_font_size'] ?? 10), $config['pri_font_size'] ?? 10),
-        'pri_titulo'             => Utils::escape(trim($_POST['pri_titulo']  ?? '')),
+        'pri_titulo'             => trim($_POST['pri_titulo']  ?? ''),
         'pri_intro'              => trim($_POST['pri_intro']   ?? ''),
         'pri_cuerpo'             => trim($_POST['pri_cuerpo']  ?? ''),
         'pri_show_comodato_sigs' => isset($_POST['pri_show_comodato_sigs']) ? 1 : 0,
 
         'pho_font_size'           => self::normalizeFontSize($_POST['pho_font_size'] ?? ($config['pho_font_size'] ?? 9), $config['pho_font_size'] ?? 9),
-        'pho_titulo'              => Utils::escape(trim($_POST['pho_titulo']           ?? '')),
+        'pho_titulo'              => trim($_POST['pho_titulo']           ?? ''),
         'pho_apertura'            => trim($_POST['pho_apertura']          ?? ''),
         'pho_clausulas'           => trim($_POST['pho_clausulas']         ?? ''),
         'pho_testigos'            => trim($_POST['pho_testigos']          ?? ''),
@@ -423,17 +521,17 @@ if (isset($_POST['update'])) {
         'pri_enable_return_form'       => isset($_POST['pri_enable_return_form']) ? 1 : 0,
         'pho_enable_visual_inspection' => isset($_POST['pho_enable_visual_inspection']) ? 1 : 0,
         'pho_enable_return_form'       => isset($_POST['pho_enable_return_form']) ? 1 : 0,
-        'pc_inspection_title'        => Utils::escape(trim($_POST['pc_inspection_title'] ?? '')),
+        'pc_inspection_title'        => trim($_POST['pc_inspection_title'] ?? ''),
         'pc_inspection_instructions' => trim($_POST['pc_inspection_instructions'] ?? ''),
-        'pc_return_title'            => Utils::escape(trim($_POST['pc_return_title'] ?? '')),
+        'pc_return_title'            => trim($_POST['pc_return_title'] ?? ''),
         'pc_return_instructions'     => trim($_POST['pc_return_instructions'] ?? ''),
-        'pri_inspection_title'        => Utils::escape(trim($_POST['pri_inspection_title'] ?? '')),
+        'pri_inspection_title'        => trim($_POST['pri_inspection_title'] ?? ''),
         'pri_inspection_instructions' => trim($_POST['pri_inspection_instructions'] ?? ''),
-        'pri_return_title'            => Utils::escape(trim($_POST['pri_return_title'] ?? '')),
+        'pri_return_title'            => trim($_POST['pri_return_title'] ?? ''),
         'pri_return_instructions'     => trim($_POST['pri_return_instructions'] ?? ''),
-        'pho_inspection_title'        => Utils::escape(trim($_POST['pho_inspection_title'] ?? '')),
+        'pho_inspection_title'        => trim($_POST['pho_inspection_title'] ?? ''),
         'pho_inspection_instructions' => trim($_POST['pho_inspection_instructions'] ?? ''),
-        'pho_return_title'            => Utils::escape(trim($_POST['pho_return_title'] ?? '')),
+        'pho_return_title'            => trim($_POST['pho_return_title'] ?? ''),
         'pho_return_instructions'     => trim($_POST['pho_return_instructions'] ?? ''),
         'pc_inspection_footer_left_1' => trim($_POST['pc_inspection_footer_left_1'] ?? ''),
         'pc_inspection_footer_right_1' => trim($_POST['pc_inspection_footer_right_1'] ?? ''),
@@ -462,7 +560,7 @@ if (isset($_POST['update'])) {
 
 
 
-        'email_subject' => Utils::escape(trim($_POST['email_subject'] ?? '')),
+        'email_subject' => trim($_POST['email_subject'] ?? ''),
         'email_body'    => trim($_POST['email_body']   ?? ''),
         'email_footer'  => trim($_POST['email_footer'] ?? ''),
     ];
@@ -470,17 +568,8 @@ if (isset($_POST['update'])) {
     foreach (['pc', 'pri', 'pho'] as $type) {
         foreach (['left_1', 'right_1', 'left_2', 'right_2'] as $pos) {
             $key = "{$type}_footer_{$pos}";
-            $values[$key] = Utils::escape($_POST[$key] ?? '');
+            $values[$key] = (string)($_POST[$key] ?? '');
         }
-    }
-
-    if ($values['cellphone_type_id'] === 0) {
-        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
-            __('You must select a valid phone type.', 'responsivas'),
-            false,
-            WARNING
-        );
-        return new \Symfony\Component\HttpFoundation\RedirectResponse($self);
     }
 
     \Config::setConfigurationValues('plugin_responsivas', $values);
@@ -519,9 +608,6 @@ if (isset($_POST['update'])) {
                     false, ERROR
                 );
             } else {
-            if (!is_dir(Paths::filesDir())) {
-                mkdir(Paths::filesDir(), 0755, true);
-            }
             $imageWritten = false;
             if ($mime === 'image/jpeg') {
                 $img = @imagecreatefromjpeg($tmpFile);
@@ -536,8 +622,8 @@ if (isset($_POST['update'])) {
                 }
             }
 
-            // Re-codificar siempre la imagen: nunca persistir directamente bytes subidos.
-            if ($img !== false && @imagepng($img, $logoPath)) {
+            // Normalize uploads to PNG and retain the same 700 KB persisted-file limit.
+            if ($img !== false && self::writePngLogo($img, $logoPath, 700 * 1024)) {
                 unset($img);
                 $imageWritten = true;
             } else {

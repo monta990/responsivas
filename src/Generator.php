@@ -45,8 +45,8 @@ class Generator
                'filename' => $result['filename'],
                'content'  => $result['pdf']->Output('', 'S'),
             ];
-         } catch (\RuntimeException $e) {
-            // No assets of this type or incomplete config — skip silently
+         } catch (\DomainException $e) {
+            // No assigned assets for this selected type is an expected outcome.
          }
       }
 

@@ -36,12 +36,10 @@ class PdfBuilder
     * ===================================================== */
    private static function loadViewableItem(\CommonDBTM $item, int $id): ?\CommonDBTM
    {
-      if ($id <= 0 || !$item->getFromDB($id) || !$item->canView()) {
-         return null;
-      }
-
-      if (array_key_exists('entities_id', $item->fields)
-          && !\Session::haveAccessToEntity((int) $item->fields['entities_id'])) {
+      // CommonDBTM::can() applies exact item rights and GLPI's recursive entity
+      // semantics. A class-level canView() plus a non-recursive entity check
+      // incorrectly hides items inherited through recursive permissions.
+      if ($id <= 0 || !$item->getFromDB($id) || !$item->can($id, READ)) {
          return null;
       }
 
@@ -1327,14 +1325,14 @@ HTML;
       }
 
       $computers = [];
-      foreach ((new \Computer())->find(['users_id' => $user_id, 'is_deleted' => 0]) as $row) {
+      foreach ((new \Computer())->find(['users_id' => $user_id, 'is_deleted' => 0, 'is_template' => 0]) as $row) {
          $comp = new \Computer();
          if (self::loadViewableItem($comp, (int) ($row['id'] ?? 0)) !== null) {
             $computers[] = $comp;
          }
       }
       if (empty($computers)) {
-         throw new \RuntimeException(__('The user has no assigned equipment.', 'responsivas'));
+         throw new \DomainException(__('The user has no assigned equipment.', 'responsivas'));
       }
 
       $entity = new \Entity();
@@ -1611,9 +1609,9 @@ Cuando se goce de periodo vacacional",
          throw new \RuntimeException(__('User not found.', 'responsivas'));
       }
 
-      $printers = self::filterViewableRows(\Printer::class, (new \Printer())->find(['users_id' => $user_id, 'is_deleted' => 0]));
+      $printers = self::filterViewableRows(\Printer::class, (new \Printer())->find(['users_id' => $user_id, 'is_deleted' => 0, 'is_template' => 0]));
       if (empty($printers)) {
-         throw new \RuntimeException(__('The user has no assigned equipment.', 'responsivas'));
+         throw new \DomainException(__('The user has no assigned equipment.', 'responsivas'));
       }
 
       $entity = new \Entity();
@@ -1729,10 +1727,11 @@ $i++;
       $phones = self::filterViewableRows(\Phone::class, (new \Phone())->find([
          'users_id'      => $user_id,
          'is_deleted'    => 0,
+         'is_template'   => 0,
          'phonetypes_id' => $cellphone_type_id,
       ]));
       if (empty($phones)) {
-         throw new \RuntimeException(__('The user has no phones of the configured type assigned.', 'responsivas'));
+         throw new \DomainException(__('The user has no phones of the configured type assigned.', 'responsivas'));
       }
 
       $entity = new \Entity();
@@ -2412,8 +2411,8 @@ HTML;
       // antes de llamar a buildXxxPdf (que lanza excepción si no hay activos
       // pero también si la plantilla está vacía o faltan datos de entidad)
       $has_assets = match ($type) {
-         'pc'  => !empty(self::filterViewableRows(\Computer::class, (new \Computer())->find(['users_id' => $user_id, 'is_deleted' => 0]))),
-         'pri' => !empty(self::filterViewableRows(\Printer::class, (new \Printer())->find(['users_id' => $user_id, 'is_deleted' => 0]))),
+         'pc'  => !empty(self::filterViewableRows(\Computer::class, (new \Computer())->find(['users_id' => $user_id, 'is_deleted' => 0, 'is_template' => 0]))),
+         'pri' => !empty(self::filterViewableRows(\Printer::class, (new \Printer())->find(['users_id' => $user_id, 'is_deleted' => 0, 'is_template' => 0]))),
          'pho' => self::userHasPhones($user_id, $config),
          default => throw new \InvalidArgumentException(__('Invalid PDF preview type.', 'responsivas')),
       };

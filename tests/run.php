@@ -111,31 +111,34 @@ $tests = [
         );
     },
 
-    'User-tab badge counts include only readable assets in accessible entities' => static function () use ($assertSame, $private): void {
+    'User-tab badge counts use item READ rights, retain recursive access, and omit templates' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [
-            81 => ['fields' => ['id' => 81, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => true],
-            82 => ['fields' => ['id' => 82, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 2], 'viewable' => true],
-            83 => ['fields' => ['id' => 83, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => false],
-            84 => ['fields' => ['id' => 84, 'users_id' => 100, 'is_deleted' => 0, 'entities_id' => 1], 'viewable' => true],
-            85 => ['fields' => ['id' => 85, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 0], 'viewable' => true],
+            81 => ['fields' => ['id' => 81, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+            82 => ['fields' => ['id' => 82, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 2], 'viewable' => true, 'can_read' => false],
+            83 => ['fields' => ['id' => 83, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => false, 'can_read' => false],
+            84 => ['fields' => ['id' => 84, 'users_id' => 100, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
+            85 => ['fields' => ['id' => 85, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 0], 'viewable' => true, 'can_read' => false],
+            87 => ['fields' => ['id' => 87, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 2, 'is_recursive' => 1], 'viewable' => true, 'can_read' => true],
+            88 => ['fields' => ['id' => 88, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 1, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
         ];
         Session::$allowedEntities = [1];
-        $count = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
-        $assertSame(1, $count, 'The badge must omit cross-entity, unreadable and denied-root assets.');
+        $count = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0, 'is_template' => 0]]);
+        $assertSame(2, $count, 'The badge must include recursive item READ and omit denied records and templates.');
     },
 
     'User-tab badge counts respect allowed and denied root entity access' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [
-            86 => ['fields' => ['id' => 86, 'users_id' => 99, 'is_deleted' => 0, 'entities_id' => 0], 'viewable' => true],
+            86 => ['fields' => ['id' => 86, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 0], 'viewable' => true, 'can_read' => false],
         ];
 
         Session::$allowedEntities = [1];
-        $deniedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
-        $assertSame(0, $deniedRootCount, 'An asset in entity zero must be excluded when the viewer cannot access the root entity.');
+        $deniedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0, 'is_template' => 0]]);
+        $assertSame(0, $deniedRootCount, 'GLPI item READ must deny the root-entity asset.');
 
         Session::$allowedEntities = [0];
-        $allowedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0]]);
-        $assertSame(1, $allowedRootCount, 'An asset in entity zero must be counted when the viewer can access the root entity.');
+        CommonDBTM::$records[86]['can_read'] = true;
+        $allowedRootCount = $private(UserTab::class, 'countViewableItems', [\Computer::class, ['users_id' => 99, 'is_deleted' => 0, 'is_template' => 0]]);
+        $assertSame(1, $allowedRootCount, 'GLPI item READ must allow the root-entity asset when granted.');
     },
 
     'Update checker respects the administrator opt-out' => static function () use ($assertSame): void {
