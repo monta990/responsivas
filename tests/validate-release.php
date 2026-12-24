@@ -328,6 +328,17 @@ $configSource = $read('src/Service/ConfigService.php');
 $pdfBuilder = $read('src/Pdf/PdfBuilder.php');
 $pdfBase = $read('src/Pdf/PDF.php');
 
+$expect(
+    str_contains($resourceSource, 'Paths::withLogoFile')
+        && str_contains($pdfBase, 'Paths::withLogoFile')
+        && str_contains($configSource, 'Paths::withLogoFile'),
+    'All logo readers must hold the shared lock through the actual file access.'
+);
+$expect(
+    substr_count($pdfBuilder, 'Utils::applyTemplatePreservingLiteralTags($config[') >= 6,
+    'Standard and demo computer, printer and phone PDF titles must preserve literal tag-shaped text.'
+);
+
 $expect(str_contains($manualSource, 'Session::haveRight(\\User::$rightname, READ)'), 'Manual PDF endpoint must check GLPI user read permission.');
 $expect(str_contains($manualSource, '$targetUser->can($userId, READ)'), 'Manual PDF endpoint must authorize the target user.');
 $expect(str_contains($previewSource, 'Session::haveRight(\\Config::$rightname, UPDATE)'), 'Configuration previews must require config update rights.');
