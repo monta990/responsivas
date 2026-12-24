@@ -156,9 +156,9 @@ class PDF extends \TCPDF {
                     $this->Image($img_file, 20, 10, 80, 0, '', '', '', true, 300);
                 }
             });
-        } catch (\\RuntimeException $e) {
+        } catch (\RuntimeException $e) {
             // Branding is optional; log lock/recovery failures and continue.
-            \\Toolbox::logInFile('responsivas', '[pdf-logo] ' . $e->getMessage() . "\\n");
+            \Toolbox::logInFile('responsivas', '[pdf-logo] ' . $e->getMessage() . "\n");
         }
 
         $cfg = \Config::getConfigurationValues('plugin_responsivas');

@@ -232,13 +232,10 @@ final class Utils
             $template
         );
 
-        // Resolve placeholders inside protected fragments with escaped values.
-        $escapedVars = [];
-        foreach ($vars as $key => $value) {
-            $escapedVars[$key] = self::escape($value);
-        }
+        // Callers pass HTML-escaped values (same contract as applyTemplate()),
+        // so protected fragments must not escape them a second time.
         foreach ($literalTags as $token => $literal) {
-            $literalTags[$token] = strtr($literal, $escapedVars);
+            $literalTags[$token] = strtr($literal, $vars);
         }
 
         $rendered = self::applyTemplate($template, $vars);

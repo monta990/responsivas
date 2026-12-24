@@ -321,7 +321,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    // pre-1.6.12 database writer during initial installation. Normalize only
    // that state. Matching per-field hashes identify canonical values and
    // protect intentional literal entities from repeated decoding after rollback.
-   $legacyEscapedKeys = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::legacyHtmlEscapedTextKeys();
+   $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
    $storedHashValue = $existing['config_text_storage_hashes'] ?? null;
    if (is_array($storedHashValue)) {

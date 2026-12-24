@@ -143,6 +143,8 @@ try {
     $assert(!is_file($logoPath) && !is_file($retainedBackup), 'Logo deletion must remove published and recovery copies.');
     $assert(!is_file($pluginDocs . '/responsivas/responsivas_logo_recovery.json'), 'Logo deletion must clear recovery metadata.');
 
+    file_put_contents($logoPath, $customLogo); // Restore the fixture after the explicit delete-logo test.
+
 
     // An update with the current schema must not reset settings or replace the
     // custom logo. It must add only missing schema keys.

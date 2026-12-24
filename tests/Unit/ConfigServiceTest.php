@@ -115,6 +115,8 @@ final class ConfigServiceTest extends TestCase
     }
 
 
+    public function testConfigurationImportNormalizesValuesAndIgnoresUnknownKeys(): void
+    {
         $response = $this->importJson([
             'format' => 'responsivas-config',
             'format_version' => 1,
