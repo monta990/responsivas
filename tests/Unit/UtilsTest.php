@@ -64,6 +64,37 @@ final class UtilsTest extends TestCase
         self::assertStringContainsString('Last paragraph', $result);
     }
 
+    public function testApplyPlainTemplateReturnsHumanReadableSubjectText(): void
+    {
+        self::assertSame(
+            "Responsiva de Sean O'Neil & Co: A & B",
+            Utils::applyPlainTemplate(
+                'Responsiva de {nombre}: A & B',
+                ['{nombre}' => "Sean O'Neil & Co"]
+            )
+        );
+    }
+
+    public function testApplyTemplateDoesNotTreatSignatureRulesAsUnderline(): void
+    {
+        $result = Utils::applyTemplate("Firma: ____________\n__Subrayado__", []);
+
+        self::assertStringContainsString('Firma: ____________', $result);
+        self::assertStringContainsString(
+            '<span style="text-decoration:underline">Subrayado</span>',
+            $result
+        );
+    }
+
+    public function testRenderTemplatePreservesListNumbersAfterBlankLines(): void
+    {
+        $result = Utils::renderTemplate("1. Primera condición\n\n2. Segunda condición");
+
+        self::assertStringContainsString('<ol start="1"', $result);
+        self::assertStringContainsString('<ol start="2"', $result);
+        self::assertSame(2, substr_count($result, '<ol'));
+    }
+
     public function testDateToTextReturnsLocalizedTextForValidDates(): void
     {
         $result = Utils::dateToText('2024-01-02 12:00:00', 'UTC');

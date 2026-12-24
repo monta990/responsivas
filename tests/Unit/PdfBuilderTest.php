@@ -59,7 +59,8 @@ final class PdfBuilderTest extends TestCase
         CommonDBTM::$records = [
             10 => [
                 'fields' => ['entities_id' => 1],
-                'viewable' => false,
+                'viewable' => true,
+                'can_read' => false,
             ],
         ];
 
@@ -68,12 +69,13 @@ final class PdfBuilderTest extends TestCase
         );
     }
 
-    public function testLoadViewableItemRejectsItemsOutsideTheActiveEntityScope(): void
+    public function testLoadViewableItemRejectsItemsDeniedByCoreRead(): void
     {
         CommonDBTM::$records = [
             20 => [
                 'fields' => ['entities_id' => 2],
                 'viewable' => true,
+                'can_read' => false,
             ],
         ];
         Session::$allowedEntities = [1];
@@ -89,6 +91,7 @@ final class PdfBuilderTest extends TestCase
             30 => [
                 'fields' => ['entities_id' => 2, 'name' => 'Laptop'],
                 'viewable' => true,
+                'can_read' => true,
             ],
         ];
         Session::$allowedEntities = [1, 2];
@@ -97,6 +100,23 @@ final class PdfBuilderTest extends TestCase
 
         self::assertInstanceOf(CommonDBTM::class, $item);
         self::assertSame('Laptop', $item->fields['name']);
+    }
+
+    public function testLoadViewableItemAcceptsRecursiveEntityWhenCoreGrantsRead(): void
+    {
+        CommonDBTM::$records = [
+            31 => [
+                'fields' => ['entities_id' => 2, 'name' => 'Inherited laptop', 'is_recursive' => 1],
+                'viewable' => true,
+                'can_read' => true,
+            ],
+        ];
+        Session::$allowedEntities = [1];
+
+        $item = $this->invokePrivate('loadViewableItem', [new CommonDBTM(), 31]);
+
+        self::assertInstanceOf(CommonDBTM::class, $item);
+        self::assertSame('Inherited laptop', $item->fields['name']);
     }
 
     public function testFilterViewableRowsReturnsOnlyAuthorizedAssets(): void

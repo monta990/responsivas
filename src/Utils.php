@@ -120,12 +120,13 @@ final class Utils
         $lines = explode("\n", str_replace("\r\n", "\n", $escapedText));
         $html = '';
         $inList = false;
+        $lastListNumber = 0;
         /** @var list<string> $paragraph */
         $paragraph = [];
 
         foreach ($lines as $line) {
             $line = rtrim($line);
-            if (preg_match('/^\d+\.\s+(.+)$/', $line, $matches)) {
+            if (preg_match('/^(\d+)\.\s+(.+)$/', $line, $matches)) {
                 if ($paragraph !== []) {
                     [$chunk, $paragraph, $inList] = self::flushTemplateChunk(
                         $paragraph,
@@ -133,12 +134,22 @@ final class Utils
                         $keepParagraphsTogether
                     );
                     $html .= $chunk;
+                    if (!$inList) {
+                        $lastListNumber = 0;
+                    }
+                }
+
+                $number = max(1, (int)$matches[1]);
+                if ($inList && $number !== ($lastListNumber + 1)) {
+                    $html .= '</ol>';
+                    $inList = false;
                 }
                 if (!$inList) {
-                    $html .= '<ol style="padding-left:18px;text-align:justify;line-height:1.2;">';
+                    $html .= '<ol start="' . $number . '" style="padding-left:18px;text-align:justify;line-height:1.2;">';
                     $inList = true;
                 }
-                $html .= '<li>' . $matches[1] . '</li>';
+                $html .= '<li>' . $matches[2] . '</li>';
+                $lastListNumber = $number;
                 continue;
             }
 
@@ -149,6 +160,7 @@ final class Utils
                     $keepParagraphsTogether
                 );
                 $html .= $chunk;
+                $lastListNumber = 0;
                 continue;
             }
 
@@ -159,6 +171,7 @@ final class Utils
                     $keepParagraphsTogether
                 );
                 $html .= $chunk;
+                $lastListNumber = 0;
             }
             $paragraph[] = $line;
         }
@@ -183,8 +196,30 @@ final class Utils
 
         $template = preg_replace_callback('/\*\*(.+?)\*\*/s', static fn($m) => '<span style="font-weight:bold">' . $m[1] . '</span>', $template);
         $template = preg_replace_callback('/\*(.+?)\*/s', static fn($m) => '<span style="font-style:italic">' . $m[1] . '</span>', $template);
-        $template = preg_replace_callback('/__(.+?)__/s', static fn($m) => '<span style="text-decoration:underline">' . $m[1] . '</span>', $template);
+        $template = preg_replace_callback('/(?<!_)__(?=[^_\\s])(.+?)(?<=[^_\\s])__(?!_)/s', static fn($m) => '<span style="text-decoration:underline">' . $m[1] . '</span>', $template);
         return strtr($template, $vars);
+    }
+
+    /**
+     * Render a template as plain text (for mail headers such as Subject).
+     * Escape values through the HTML renderer first, then decode entities only
+     * after markup is removed. This keeps user text readable without leaving
+     * HTML entities in mail headers.
+     *
+     * @param array<string, string> $vars
+     */
+    public static function applyPlainTemplate(string $template, array $vars): string
+    {
+        $escapedVars = [];
+        foreach ($vars as $key => $value) {
+            $escapedVars[$key] = self::escape($value);
+        }
+
+        return html_entity_decode(
+            strip_tags(self::applyTemplate($template, $escapedVars)),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        );
     }
 
     public static function templateEditor(string $label, string $name, string $value, string $hint, int $rows = 5): void

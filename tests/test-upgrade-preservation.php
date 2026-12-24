@@ -62,13 +62,13 @@ try {
 
     Config::$values = [
         'plugin_responsivas' => [
-            'company_name' => 'Customer Company',
+            'company_name' => 'Customer &amp; Company',
             'currency' => 'USD',
             'testigo_1' => 41,
             'testigo_2' => 42,
             'representante' => 43,
             'cellphone_type_id' => 44,
-            'pc_titulo' => 'Customer responsibility title',
+            'pc_titulo' => 'Customer &amp; responsibility title',
             'pho_clausulas' => 'Customer-approved phone agreement',
             'pc_footer_left_2' => 'CUSTOM-COMPUTER-CODE',
             'pc_enable_visual_inspection' => 0,
@@ -81,7 +81,8 @@ try {
     $assert(plugin_responsivas_install() === true, 'Plugin installation hook should succeed.');
 
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Customer Company', 'Company name was overwritten during install.');
+    $assert(($config['company_name'] ?? null) === 'Customer & Company', 'Legacy escaped company name was not normalized during install.');
+    $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Legacy escaped template title was not normalized during install.');
     $assert(($config['currency'] ?? null) === 'USD', 'Currency was overwritten during install.');
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Witness references were overwritten during install.');
     $assert(($config['representante'] ?? null) === 43, 'Representative reference was overwritten during install.');
@@ -106,7 +107,7 @@ try {
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Update overwrote witness references.');
     $assert(($config['representante'] ?? null) === 43, 'Update overwrote the representative reference.');
     $assert(($config['cellphone_type_id'] ?? null) === 44, 'Update overwrote the phone type reference.');
-    $assert(($config['pc_titulo'] ?? null) === 'Customer responsibility title', 'Update overwrote a customized document template.');
+    $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Update overwrote a migrated custom document template.');
     $assert(($config['pho_clausulas'] ?? null) === 'Customer-approved phone agreement', 'Update overwrote the phone agreement template.');
     $assert(($config['pc_footer_left_2'] ?? null) === 'CUSTOM-COMPUTER-CODE', 'Update overwrote a custom document footer code.');
     $assert(($config['pc_enable_visual_inspection'] ?? null) === 0, 'Update re-enabled a disabled manual form.');
@@ -115,7 +116,7 @@ try {
     // Simulate an older schema. Keep-fields survive; reset-fields return to
     // their declared default, exactly as the lifecycle contract documents.
     Config::$values['plugin_responsivas'] = [
-        'company_name' => 'Preserve this company',
+        'company_name' => 'Preserve &amp; this company',
         'currency' => 'EUR',
         'testigo_1' => 51,
         'representante' => 53,
@@ -129,7 +130,7 @@ try {
     $config = Config::getConfigurationValues('plugin_responsivas');
     $defaults = plugin_responsivas_getDefaults();
 
-    $assert(($config['company_name'] ?? null) === 'Preserve this company', 'Schema migration overwrote a keep-field value.');
+    $assert(($config['company_name'] ?? null) === 'Preserve & this company', 'Schema migration did not normalize a legacy keep-field value.');
     $assert(($config['currency'] ?? null) === 'EUR', 'Schema migration overwrote the configured currency.');
     $assert(($config['testigo_1'] ?? null) === 51 && ($config['representante'] ?? null) === 53, 'Schema migration overwrote user/reference IDs.');
     $assert(($config['pc_footer_left_2'] ?? null) === 'PRESERVE-THIS-CODE', 'Schema migration overwrote a custom footer code.');

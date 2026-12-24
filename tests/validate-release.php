@@ -341,6 +341,10 @@ $expect(
         && str_contains($mailServiceSource, '$user->can($user_id, READ)'),
     'Every PDF builder, the PDF controller and email handler must authorize the loaded target user with per-record READ.'
 );
+$expect(
+    str_contains($pdfSource, 'catch (\\DomainException|\\RuntimeException $e)'),
+    'The individual PDF controller must handle the explicit no-assigned-assets exception as a user-facing error.'
+);
 $expect(str_contains($pdfSource, 'random_bytes(32)'), 'PDF download tickets must use cryptographically strong tokens.');
 $expect(
     str_contains($pdfSource, 'expires')

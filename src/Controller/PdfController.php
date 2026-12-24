@@ -142,7 +142,7 @@ final class PdfController extends AbstractController
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/') . '/front/user.form.php?id=' . $userId
             );
-        } catch (\RuntimeException $e) {
+        } catch (\DomainException|\RuntimeException $e) {
             \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($e->getMessage(), false, ERROR);
             return new \Symfony\Component\HttpFoundation\RedirectResponse(
                 rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/') . '/front/user.form.php?id=' . $userId

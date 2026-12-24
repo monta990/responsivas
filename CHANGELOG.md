@@ -1,5 +1,21 @@
 All notable changes to this project are documented in this file.
 
+## [1.6.12] — 2026-12-24
+
+### Fixed
+
+- Store administrator-authored configuration as canonical plain text; escape only at rendering boundaries. Existing escaped settings are migrated once without incrementing the template-reset schema version, and legacy JSON backups are normalized on import.
+- Render email subjects as plain text and resolve the sender through GLPI's native `Config::getEmailSender()` fallback.
+- Prevent selected PDF types from failing silently: only an explicit no-assigned-assets outcome is skipped; missing templates, phone type, witnesses, representative or entity location now produce visible errors instead of a partial-success email.
+- Authorize assets with per-record `can($id, READ)`, preserve GLPI recursive-entity behavior, and exclude asset templates from counts and generated documents.
+- Preserve numbered-list values across blank lines and prevent underscore-only signature lines from being parsed as underline formatting.
+- Allow configuration saves when no phone type is configured and align normalized PNG logo import/export/upload limits.
+
+### Testing
+
+- Add regression coverage for canonical text storage, mail subjects, signature formatting, list numbering, item-level permissions and legacy configuration migration.
+
+
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Versioning follows [Semantic Versioning](https://semver.org/).

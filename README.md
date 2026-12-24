@@ -60,7 +60,7 @@ New installations start with neutral operational examples and no preselected com
 | TCPDF | Included with GLPI |
 | PHP extensions | `fileinfo`, `gd`, `intl`, `json` |
 
-**GLPI 13 testing:** version 1.6.11 is included in development CI. The setup prerequisite temporarily allows GLPI through 13.99 for installation on a disposable test instance, but `plugin.xml` continues to list only GLPI 11 and GLPI 12. This does not declare GLPI 13 as supported.
+**GLPI 13 testing:** version 1.6.12 is included in development CI. The setup prerequisite temporarily allows GLPI through 13.99 for installation on a disposable test instance, but `plugin.xml` continues to list only GLPI 11 and GLPI 12. This does not declare GLPI 13 as supported.
 
 ## Installation
 

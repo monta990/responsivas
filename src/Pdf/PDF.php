@@ -174,7 +174,7 @@ class PDF extends \TCPDF {
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $text = preg_replace_callback('/\*\*(.+?)\*\*/s', static fn($m) => '<b>'  . $m[1] . '</b>', $text);
         $text = preg_replace_callback('/\*(.+?)\*/s',       static fn($m) => '<i>'  . $m[1] . '</i>', $text);
-        $text = preg_replace_callback('/__(.+?)__/s',         static fn($m) => '<u>'  . $m[1] . '</u>', $text);
+        $text = preg_replace_callback('/(?<!_)__(?=[^_\\s])(.+?)(?<=[^_\\s])__(?!_)/s', static fn($m) => '<u>' . $m[1] . '</u>', $text);
         return $text;
     }
 
