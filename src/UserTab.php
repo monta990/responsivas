@@ -70,7 +70,7 @@ class UserTab extends \CommonGLPI {
          $phones = self::countViewableItems(\Phone::class, [
             'users_id' => $user_id,
             'is_deleted' => 0,
-         'is_template' => 0,
+            'is_template' => 0,
             'phonetypes_id' => $cellphone_type_id,
          ]);
       }
