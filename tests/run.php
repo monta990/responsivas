@@ -232,6 +232,53 @@ $tests = [
         );
     },
 
+    'Configuration import preserves ambiguous unversioned text and normalizes known legacy exports' => static function () use ($assertSame, $private): void {
+        $import = static function (array $payload): void {
+            $path = tempnam(sys_get_temp_dir(), 'responsivas-config-import-');
+            if ($path === false) {
+                throw new RuntimeException('Could not create configuration import fixture.');
+            }
+            try {
+                $json = json_encode($payload, JSON_THROW_ON_ERROR);
+                file_put_contents($path, $json);
+                $method = new ReflectionMethod(ConfigService::class, 'importConfiguration');
+                $method->invoke(null, [
+                    'error' => UPLOAD_ERR_OK,
+                    'size' => strlen($json),
+                    'tmp_name' => $path,
+                ]);
+            } finally {
+                @unlink($path);
+            }
+        };
+
+        Config::$values = ['plugin_responsivas' => []];
+        $import([
+            'format' => 'responsivas-config',
+            'format_version' => 1,
+            'configuration' => [
+                'company_name' => 'Acme &amp; Co',
+                'pc_titulo' => 'Model <Laptop>',
+            ],
+        ]);
+        $values = Config::getConfigurationValues('plugin_responsivas');
+        $assertSame('Acme &amp; Co', $values['company_name'], 'An unversioned backup must preserve literal entity text.');
+        $assertSame('Model <Laptop>', $values['pc_titulo'], 'An unversioned backup must preserve literal tag-shaped text.');
+
+        $import([
+            'format' => 'responsivas-config',
+            'format_version' => 1,
+            'plugin_version' => '1.6.11',
+            'configuration' => [
+                'company_name' => 'Acme &amp; Co',
+                'pc_titulo' => 'Model &lt;Laptop&gt;',
+            ],
+        ]);
+        $values = Config::getConfigurationValues('plugin_responsivas');
+        $assertSame('Acme & Co', $values['company_name'], 'A known pre-1.6.12 backup must decode legacy escaped company text.');
+        $assertSame('Model <Laptop>', $values['pc_titulo'], 'A known pre-1.6.12 backup must decode legacy escaped titles.');
+    },
+
     'PDF builders skip empty inventory before validating unused templates' => static function () use ($assertThrows): void {
         CommonDBTM::$records = [
             990 => [
