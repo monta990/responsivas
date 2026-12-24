@@ -365,9 +365,8 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    $to_set['config_text_storage_version'] = '2';
    $to_set['config_text_storage_hashes'] = json_encode(\GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig), JSON_THROW_ON_ERROR);
 
-   if (!empty($to_set)) {
-      Config::setConfigurationValues('plugin_responsivas', $to_set);
-   }
+   // The storage marker and fingerprints are always written with this migration.
+   Config::setConfigurationValues('plugin_responsivas', $to_set);
 }
 
 
