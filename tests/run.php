@@ -111,6 +111,22 @@ $tests = [
         );
     },
 
+    'Phone preview eligibility excludes template phones' => static function () use ($assertSame, $private): void {
+        CommonDBTM::$records = [
+            891 => ['fields' => ['id' => 891, 'users_id' => 989, 'phonetypes_id' => 5, 'is_deleted' => 0, 'is_template' => 1], 'viewable' => true, 'can_read' => true],
+        ];
+        $assertSame(false, $private(PdfBuilder::class, 'userHasPhones', [989, ['cellphone_type_id' => 5]]), 'A template phone alone must not make the production preview treat inventory as assigned.');
+    },
+
+    'Manual responsibility forms exclude template assets' => static function () use ($assertSame, $private): void {
+        CommonDBTM::$records = [
+            892 => ['fields' => ['id' => 892, 'users_id' => 989, 'is_deleted' => 0, 'is_template' => 1], 'viewable' => true, 'can_read' => true],
+            893 => ['fields' => ['id' => 893, 'users_id' => 989, 'is_deleted' => 0, 'is_template' => 0], 'viewable' => true, 'can_read' => true],
+        ];
+        $assets = $private(PdfBuilder::class, 'getManualAssets', ['Computer', 989]);
+        $assertSame([893], array_map(static fn(array $asset): int => (int)$asset['id'], $assets), 'Manual forms must include only assigned non-template assets.');
+    },
+
     'User-tab badge counts use item READ rights, retain recursive access, and omit templates' => static function () use ($assertSame, $private): void {
         CommonDBTM::$records = [
             81 => ['fields' => ['id' => 81, 'users_id' => 99, 'is_deleted' => 0, 'is_template' => 0, 'entities_id' => 1], 'viewable' => true, 'can_read' => true],
