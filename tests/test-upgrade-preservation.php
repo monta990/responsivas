@@ -144,6 +144,9 @@ try {
     $config = Config::getConfigurationValues('plugin_responsivas');
     $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'A stale marker must not cause intentional entity text to be decoded twice.');
     $assert(($config['pc_titulo'] ?? null) === 'Model <Laptop>', 'Literal angle-bracket title text must survive a repeated install lifecycle.');
+    $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade with a stale text marker should succeed without destructive re-decoding.');
+    $config = Config::getConfigurationValues('plugin_responsivas');
+    $assert(($config['company_name'] ?? null) === 'Literal &amp; Company', 'Upgrade must not decode canonical literal entity text a second time.');
 
     // Simulate an older schema. Keep-fields survive; reset-fields return to
     // their declared default, exactly as the lifecycle contract documents.
