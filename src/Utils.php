@@ -218,7 +218,8 @@ final class Utils
                 $tag = $match[0];
                 $isSupportedTag = preg_match('~^</?(?:strong|em|u)\\s*/?>$~i', $tag) === 1
                     || preg_match('~^</span\\s*>$~i', $tag) === 1
-                    || preg_match('~^<span\\s+style=["\'](?:font-weight\\s*:\\s*bold|font-style\\s*:\\s*italic|text-decoration\\s*:\\s*underline)["\\']\\s*>$~i', $tag) === 1;
+                    || preg_match('~^<span\s+style="(?:font-weight\s*:\s*bold|font-style\s*:\s*italic|text-decoration\s*:\s*underline)"\s*>$~i', $tag) === 1
+                    || preg_match("~^<span\\s+style='(?:font-weight\\s*:\\s*bold|font-style\\s*:\\s*italic|text-decoration\\s*:\\s*underline)'\\s*>$~i", $tag) === 1;
 
                 if ($isSupportedTag) {
                     return $tag;
