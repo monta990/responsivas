@@ -73,7 +73,39 @@ final class Paths
 
     public static function logoPath(): string
     {
-        return self::filesDir() . '/logo.png';
+        $directory = self::filesDir();
+        $path = $directory . '/logo.png';
+        $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
+
+        // Recover a logo if the process stopped after moving the old file
+        // aside but before installing the replacement.
+        if (!is_file($path)) {
+            $backups = array_values(array_filter(
+                $backups,
+                static fn(string $candidate): bool => is_file($candidate) && !is_link($candidate)
+            ));
+            usort(
+                $backups,
+                static fn(string $left, string $right): int => (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0)
+            );
+            if (isset($backups[0])) {
+                if (!@rename($backups[0], $path) && @copy($backups[0], $path)) {
+                    @unlink($backups[0]);
+                }
+            }
+        }
+
+        // A valid published logo takes precedence over stale recovery copies
+        // left behind if the process stopped after installing the new file.
+        if (is_file($path)) {
+            foreach ($backups as $backup) {
+                if (is_file($backup) && !is_link($backup)) {
+                    @unlink($backup);
+                }
+            }
+        }
+
+        return $path;
     }
 
     public static function assetPath(string $file): string
