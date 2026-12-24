@@ -116,7 +116,7 @@ final class Paths
         $path = $directory . '/logo.png';
 
         if (is_link($path)) {
-            throw new \\RuntimeException('The Responsivas logo path must not be a symbolic link.');
+            throw new \RuntimeException('The Responsivas logo path must not be a symbolic link.');
         }
         if (is_file($path)) {
             return $path;
@@ -137,7 +137,7 @@ final class Paths
         if (isset($backups[0]) && !@rename($backups[0], $path)) {
             // Preserve the only recovery copy and report that the logo is
             // unavailable instead of allowing a resource/PDF request to 404.
-            throw new \\RuntimeException('The previous Responsivas logo could not be recovered.');
+            throw new \RuntimeException('The previous Responsivas logo could not be recovered.');
         }
 
         return $path;

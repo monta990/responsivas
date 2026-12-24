@@ -112,7 +112,7 @@ try {
     file_put_contents($interruptedLogo, $customLogo);
     $assert(\GlpiPlugin\Responsivas\Paths::logoPath() === $logoPath, 'Logo recovery must return the published path.');
     $assert(file_get_contents($logoPath) === $customLogo, 'An interrupted replacement must recover the previous logo.');
-    $logoReadWhileLocked = \\GlpiPlugin\\Responsivas\\Paths::withLogoFile(
+    $logoReadWhileLocked = \GlpiPlugin\Responsivas\Paths::withLogoFile(
         static fn(string $path): string|false => file_get_contents($path)
     );
     $assert($logoReadWhileLocked === $customLogo, 'Logo consumers must read the file inside the shared lock callback.');
