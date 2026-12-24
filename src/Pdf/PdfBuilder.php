@@ -897,7 +897,7 @@ HTML;
          // Center the configured title as plain text. renderTemplate() returns
          // HTML intended for writeHTML(), so it must never be passed to Cell().
          $pdf->SetFont($font, 'B', $fontSize + 1);
-         $titleText = trim(strip_tags(Utils::applyTemplate($title, [])));
+         $titleText = trim(strip_tags(Utils::applyTemplatePreservingLiteralTags($title, [])));
          $pdf->SetX(15);
          $pdf->Cell(186, 7.5, $titleText, 0, 1, 'C');
          $pdf->Ln(0.5);
@@ -1318,7 +1318,6 @@ HTML;
       global $DB, $CFG_GLPI;
 
       $config = \Config::getConfigurationValues('plugin_responsivas');
-      self::validateTemplates('pc', $config);
 
       $user = new \User();
       if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
@@ -1335,6 +1334,7 @@ HTML;
       if (empty($computers)) {
          throw new \DomainException(__('The user has no assigned equipment.', 'responsivas'));
       }
+      self::validateTemplates('pc', $config);
 
       $entity = new \Entity();
       if (!$entity->getFromDB(\Session::getActiveEntity())) {
@@ -1561,7 +1561,7 @@ HTML;
          $pc_vars['{proveedor}']           = $pc_vu_vars['{proveedor}'];
          $pc_vars['{clausula_vida_util}']  = $clausula_vida_util_text;
 
-         $pc_titulo = Utils::applyTemplate($config['pc_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pc_vars);
+         $pc_titulo = Utils::applyTemplatePreservingLiteralTags($config['pc_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pc_vars);
          $pc_intro  = Utils::applyTemplate($config['pc_intro']  ?? '', $pc_vars);
          $pc_cuerpo_template = $config['pc_cuerpo'] ?? '';
          if (!str_contains($pc_cuerpo_template, '{clausula_vida_util}') && $clausula_vida_util_text !== '') {
@@ -1603,7 +1603,6 @@ Cuando se goce de periodo vacacional",
       global $CFG_GLPI;
 
       $config = \Config::getConfigurationValues('plugin_responsivas');
-      self::validateTemplates('pri', $config);
 
       $user = new \User();
       if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
@@ -1614,6 +1613,7 @@ Cuando se goce de periodo vacacional",
       if (empty($printers)) {
          throw new \DomainException(__('The user has no assigned equipment.', 'responsivas'));
       }
+      self::validateTemplates('pri', $config);
 
       $entity = new \Entity();
       if (!$entity->getFromDB(\Session::getActiveEntity())) {
@@ -1684,7 +1684,7 @@ Cuando se goce de periodo vacacional",
             '{tipo}'    => $tipo,
             '{estado}'  => $estado_nombre,
          ]);
-         $pri_titulo = Utils::applyTemplate($config['pri_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pri_vars);
+         $pri_titulo = Utils::applyTemplatePreservingLiteralTags($config['pri_titulo'] ?? 'CARTA RESPONSIVA DE ACTIVO ASIGNADO', $pri_vars);
          $pri_intro  = Utils::applyTemplate($config['pri_intro']  ?? '', $pri_vars);
          $pri_cuerpo = Utils::renderTemplate(Utils::applyTemplate($config['pri_cuerpo'] ?? '', $pri_vars));
 
@@ -1713,7 +1713,6 @@ $i++;
       global $DB, $CFG_GLPI;
 
       $config = \Config::getConfigurationValues('plugin_responsivas');
-      self::validateTemplates('pho', $config);
 
       $user = new \User();
       if (!$user->getFromDB($user_id) || !$user->can($user_id, READ)) {
@@ -1734,6 +1733,7 @@ $i++;
       if (empty($phones)) {
          throw new \DomainException(__('The user has no phones of the configured type assigned.', 'responsivas'));
       }
+      self::validateTemplates('pho', $config);
 
       $entity = new \Entity();
       if (!$entity->getFromDB(\Session::getActiveEntity())) {
@@ -1955,7 +1955,7 @@ $i++;
             '{testigo2}'          => $testigo2_nombre,
             '{clausula_vida_util}'=> $clausula_vida_util_text,
          ];
-         $pho_titulo    = Utils::applyTemplate($config['pho_titulo'] ?? 'CONTRATO DE COMODATO', $pho_vars);
+         $pho_titulo    = Utils::applyTemplatePreservingLiteralTags($config['pho_titulo'] ?? 'CONTRATO DE COMODATO', $pho_vars);
          $pho_apertura  = Utils::applyTemplate($config['pho_apertura']  ?? '', $pho_vars);
          // Phone contract clauses are editable and can become substantially longer
          // than the defaults. Unlike computer/printer responsibility paragraphs,
