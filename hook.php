@@ -314,6 +314,39 @@ function plugin_responsivas_migrateConfig(array $existing): void {
       }
    }
 
+   // Releases before 1.6.12 stored selected plain-text settings after
+   // htmlspecialchars(). Migrate those values once without changing the schema
+   // version, which intentionally controls the existing keep/reset policy.
+   if ((int)($existing['config_text_storage_version'] ?? 0) < 1) {
+      $legacyEscapedKeys = [
+         'timezone', 'watermark_text', 'company_name', 'currency',
+         'pc_titulo', 'pri_titulo', 'pho_titulo',
+         'pc_inspection_title', 'pc_return_title',
+         'pri_inspection_title', 'pri_return_title',
+         'pho_inspection_title', 'pho_return_title',
+         'email_subject',
+      ];
+      foreach (['pc', 'pri', 'pho'] as $type) {
+         foreach (['left_1', 'right_1', 'left_2', 'right_2'] as $position) {
+            $legacyEscapedKeys[] = "{$type}_footer_{$position}";
+         }
+      }
+      foreach ($legacyEscapedKeys as $key) {
+         if (
+            array_key_exists($key, $existing)
+            && !array_key_exists($key, $to_set)
+            && is_string($existing[$key])
+         ) {
+            $to_set[$key] = html_entity_decode(
+               $existing[$key],
+               ENT_QUOTES | ENT_HTML5,
+               'UTF-8'
+            );
+         }
+      }
+      $to_set['config_text_storage_version'] = '1';
+   }
+
    // Insertar campos que no existen aún (migrate='keep' o nuevos desde 'since')
    foreach ($schema as $key => $meta) {
       if (!isset($existing[$key]) && !isset($to_set[$key])) {
