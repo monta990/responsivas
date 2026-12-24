@@ -357,7 +357,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    // Fingerprint the final merged state, including defaults inserted above.
    $mergedTextConfig = array_merge($existing, $to_set);
    $to_set['config_text_storage_version'] = '2';
-   $to_set['config_text_storage_hashes'] = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::hashLegacyTextValues($mergedTextConfig);
+   $to_set['config_text_storage_hashes'] = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig);
 
    if (!empty($to_set)) {
       Config::setConfigurationValues('plugin_responsivas', $to_set);
