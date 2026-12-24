@@ -2453,8 +2453,8 @@ HTML;
                'pho' => __('Preview - Phone Loan - ',              'responsivas') . $user->getFriendlyName(),
             });
             return $result;
-         } catch (\RuntimeException) {
-            // Caída silenciosa solo en errores esperados (activos faltantes, plantilla vacía) → usar demo
+         } catch (\DomainException|\RuntimeException) {
+            // Expected absence of eligible assets or incomplete preview data uses the demo.
          }
       }
 
@@ -2474,6 +2474,7 @@ HTML;
          'users_id' => $user_id,
          'phonetypes_id' => $type_id,
          'is_deleted' => 0,
+         'is_template' => 0,
       ]);
       return !empty(self::filterViewableRows(\Phone::class, $rows));
    }
