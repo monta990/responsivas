@@ -266,12 +266,15 @@ function plugin_responsivas_install(): bool {
       }
    }
 
-   // Copiar logo por defecto SOLO si no existe uno
-   if (!is_file($logo_path) && is_readable($default_logo)) {
-      if (@copy($default_logo, $logo_path)) {
-         @chmod($logo_path, 0644);
+   // Initialize the default logo under the same lock used by uploads,
+   // imports and PDF readers, so installation cannot race a replacement.
+   \\GlpiPlugin\\Responsivas\\Paths::withLogoLock(static function () use ($default_logo, $logo_path): void {
+      if (!is_file($logo_path) && is_readable($default_logo)) {
+         if (@copy($default_logo, $logo_path)) {
+            @chmod($logo_path, 0644);
+         }
       }
-   }
+   });
 
    // Inicialización segura de configuración
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
