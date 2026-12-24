@@ -218,6 +218,7 @@ $tests = [
         $assertSame(null, $private(PdfBuilder::class, 'loadViewableItem', [new CommonDBTM(), 20]), 'Cross-entity asset must be rejected.');
 
         Session::$allowedEntities = [1, 2];
+        CommonDBTM::$records[20]['can_read'] = true;
         $item = $private(PdfBuilder::class, 'loadViewableItem', [new CommonDBTM(), 20]);
         $assertTrue($item instanceof CommonDBTM, 'Viewable asset in an accessible entity must be accepted.');
     },
