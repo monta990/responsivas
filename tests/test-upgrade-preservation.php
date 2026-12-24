@@ -147,7 +147,7 @@ try {
     // A later update must not decode a canonical literal entity again when
     // its fingerprint matches the saved value.
     $config['company_name'] = 'Literal &amp; Company';
-    $config['config_text_storage_hashes'] = \\GlpiPlugin\\Responsivas\\Service\\ConfigService::hashLegacyTextValues($config);
+    $config['config_text_storage_hashes'] = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($config);
     Config::$values['plugin_responsivas'] = $config;
     $assert(plugin_responsivas_update('1.6.11', '1.6.12') === true, 'Upgrade with a current field fingerprint should succeed.');
     $config = Config::getConfigurationValues('plugin_responsivas');
