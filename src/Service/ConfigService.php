@@ -115,7 +115,9 @@ final class ConfigService
         }
 
         try {
-            return Paths::withLogoLock(static function () use ($image, $destination, $maxBytes, $directory): bool {
+            return Paths::withLogoLock(static function () use ($image, $maxBytes, $directory): bool {
+                // Resolve path only after acquiring the publication lock.
+                $destination = Paths::logoPathWhileLocked();
                 $temporary = tempnam($directory, 'responsivas_logo_');
                 if ($temporary === false) {
                     return false;
@@ -145,12 +147,25 @@ final class ConfigService
                             $backup = null;
                             return false;
                         }
+                        $manifestPath = $directory . '/responsivas_logo_recovery.json';
+                        $manifestTmp = tempnam($directory, 'responsivas_recovery_');
+                        if ($manifestTmp === false
+                            || file_put_contents($manifestTmp, json_encode(['backup' => basename($backup)], JSON_THROW_ON_ERROR), LOCK_EX) === false
+                            || !@rename($manifestTmp, $manifestPath)) {
+                            if ($manifestTmp !== false && is_file($manifestTmp)) {
+                                @unlink($manifestTmp);
+                            }
+                            @rename($backup, $destination);
+                            $backup = null;
+                            return false;
+                        }
                     }
 
                     if (!@rename($temporary, $destination)) {
                         if ($backup !== null && is_file($backup) && !is_file($destination)) {
                             if (@rename($backup, $destination)) {
                                 $backup = null;
+                                @unlink($directory . '/responsivas_logo_recovery.json');
                             }
                         }
                         return false;
@@ -163,6 +178,7 @@ final class ConfigService
                         // this backup and may retire it while still locked.
                         @unlink($backup);
                         $backup = null;
+                        @unlink($directory . '/responsivas_logo_recovery.json');
                     }
 
                     return true;
@@ -315,7 +331,11 @@ final class ConfigService
         $backupPluginVersion = is_string($data['plugin_version'] ?? null)
             ? trim($data['plugin_version'])
             : '';
-        $isKnownLegacyBackup = $backupPluginVersion !== ''
+        $validBackupPluginVersion = preg_match(
+            '/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/D',
+            $backupPluginVersion
+        ) === 1;
+        $isKnownLegacyBackup = $validBackupPluginVersion
             && version_compare($backupPluginVersion, '1.6.12', '<');
         $legacyTextWasLeftUnchanged = (int)($data['text_storage_version'] ?? 0) < 1
             && !$isKnownLegacyBackup;
@@ -432,7 +452,7 @@ final class ConfigService
                 if ($img !== false) {
                     imagealphablending($img, false);
                     imagesavealpha($img, true);
-                    $logoImported = self::writePngLogo($img, Paths::logoPath(), 700 * 1024);
+                    $logoImported = self::writePngLogo($img, '', 700 * 1024);
                     unset($img);
                     if (!$logoImported) {
                         $skipped[] = 'logo';
@@ -506,7 +526,7 @@ if (isset($_POST['delete_logo'])) {
         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
     }
 
-    if (is_file($logoPath) && !@unlink($logoPath)) {
+    if (!Paths::deleteLogo()) {
         \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
             __('Could not delete the logo.', 'responsivas'),
             false,

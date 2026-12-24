@@ -102,8 +102,19 @@ final class ConfigServiceTest extends TestCase
         self::assertSame('Original', Config::getConfigurationValues('plugin_responsivas')['company_name']);
     }
 
-    public function testConfigurationImportNormalizesValuesAndIgnoresUnknownKeys(): void
+    public function testConfigurationImportPreservesInvalidVersionProvenance(): void
     {
+        $this->importJson([
+            'format' => 'responsivas-config',
+            'format_version' => 1,
+            'plugin_version' => 'unknown-version',
+            'configuration' => ['company_name' => 'A &amp; B'],
+        ]);
+        self::assertSame('A &amp; B', Config::getConfigurationValues('plugin_responsivas')['company_name']);
+        self::assertNotEmpty(Session::$messages);
+    }
+
+
         $response = $this->importJson([
             'format' => 'responsivas-config',
             'format_version' => 1,

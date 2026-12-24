@@ -213,7 +213,7 @@ final class Utils
     {
         $literalTags = [];
         $template = preg_replace_callback(
-            '~</?[a-z][a-z0-9:-]*(?:\\s+[^<>]*?)?/?>~i',
+            '~</?[a-z][a-z0-9:-]*(?:\\s+[^<>]*?)?/?>|</?[a-z][^<>]*>|</?[^\\s<>]+>~i',
             static function (array $match) use (&$literalTags): string {
                 $tag = $match[0];
                 $isSupportedTag = preg_match('~^</?(?:strong|em|u)\\s*/?>$~i', $tag) === 1
@@ -231,6 +231,15 @@ final class Utils
             },
             $template
         );
+
+        // Resolve placeholders inside protected fragments with escaped values.
+        $escapedVars = [];
+        foreach ($vars as $key => $value) {
+            $escapedVars[$key] = self::escape($value);
+        }
+        foreach ($literalTags as $token => $literal) {
+            $literalTags[$token] = strtr($literal, $escapedVars);
+        }
 
         $rendered = self::applyTemplate($template, $vars);
         return strtr($rendered, $literalTags);

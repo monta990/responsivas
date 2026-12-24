@@ -118,26 +118,44 @@ final class Paths
         if (is_link($path)) {
             throw new \RuntimeException('The Responsivas logo path must not be a symbolic link.');
         }
+        $manifest = $directory . '/responsivas_logo_recovery.json';
         if (is_file($path)) {
+            // A manifest with a still-published destination means publication
+            // completed and cleanup was interrupted. Retire only its named backup.
+            if (is_file($manifest) && !is_link($manifest)) {
+                $raw = @file_get_contents($manifest);
+                $metadata = is_string($raw) ? json_decode($raw, true) : null;
+                $backupName = is_array($metadata) && is_string($metadata['backup'] ?? null)
+                    ? $metadata['backup']
+                    : '';
+                if ($backupName !== '' && basename($backupName) === $backupName
+                    && str_starts_with($backupName, 'responsivas_logo_backup_')) {
+                    $backup = $directory . '/' . $backupName;
+                    if (is_file($backup) && !is_link($backup)) {
+                        @unlink($backup);
+                    }
+                }
+                @unlink($manifest);
+            }
             return $path;
         }
 
-        // A crash may occur after moving the previous logo aside but
-        // before publishing the replacement. Recover only while locked.
-        $backups = glob($directory . '/responsivas_logo_backup_*') ?: [];
-        $backups = array_values(array_filter(
-            $backups,
-            static fn(string $candidate): bool => is_file($candidate) && !is_link($candidate)
-        ));
-        usort(
-            $backups,
-            static fn(string $left, string $right): int => (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0)
-        );
-
-        if (isset($backups[0]) && !@rename($backups[0], $path)) {
-            // Preserve the only recovery copy and report that the logo is
-            // unavailable instead of allowing a resource/PDF request to 404.
-            throw new \RuntimeException('The previous Responsivas logo could not be recovered.');
+        // Recover only the backup explicitly recorded by the interrupted writer.
+        // Orphaned backups are never selected by timestamps.
+        if (is_file($manifest) && !is_link($manifest)) {
+            $raw = @file_get_contents($manifest);
+            $metadata = is_string($raw) ? json_decode($raw, true) : null;
+            $backupName = is_array($metadata) && is_string($metadata['backup'] ?? null)
+                ? $metadata['backup']
+                : '';
+            if ($backupName !== '' && basename($backupName) === $backupName
+                && str_starts_with($backupName, 'responsivas_logo_backup_')) {
+                $backup = $directory . '/' . $backupName;
+                if (is_file($backup) && !is_link($backup) && !@rename($backup, $path)) {
+                    throw new \RuntimeException('The previous Responsivas logo could not be recovered.');
+                }
+            }
+            @unlink($manifest);
         }
 
         return $path;
@@ -166,6 +184,37 @@ final class Paths
         return self::withLogoLock(
             static fn(): string => self::resolveLogoPathWhileLocked()
         );
+    }
+
+    /** Resolve path for a caller that already owns the logo lock. */
+    public static function logoPathWhileLocked(): string
+    {
+        return self::resolveLogoPathWhileLocked();
+    }
+
+    /** Delete the current logo and recovery state under the shared lock. */
+    public static function deleteLogo(): bool
+    {
+        return self::withLogoLock(static function (): bool {
+            $directory = self::filesDir();
+            $path = $directory . '/logo.png';
+            $manifest = $directory . '/responsivas_logo_recovery.json';
+            if (is_link($path) || is_link($manifest)) {
+                throw new \RuntimeException('Responsivas logo paths must not be symbolic links.');
+            }
+            if (is_file($path) && !@unlink($path)) {
+                return false;
+            }
+            if (is_file($manifest) && !@unlink($manifest)) {
+                return false;
+            }
+            foreach (glob($directory . '/responsivas_logo_backup_*') ?: [] as $backup) {
+                if (is_file($backup) && !is_link($backup) && !@unlink($backup)) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     public static function assetPath(string $file): string

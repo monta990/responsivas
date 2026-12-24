@@ -64,14 +64,23 @@ final class UtilsTest extends TestCase
         self::assertStringContainsString('Last paragraph', $result);
     }
 
+    public function testProtectedLiteralTextInterpolatesVariablesSafely(): void
+    {
+        $result = Utils::applyTemplatePreservingLiteralTags('Model <{modelo}>', ['{modelo}' => '<Laptop>']);
+        self::assertStringContainsString('&lt;Laptop&gt;', $result);
+        self::assertStringNotContainsString('<Laptop>', $result);
+    }
+
     public function testApplyTemplatePreservesLiteralTagShapedTitleText(): void
     {
         $result = Utils::applyTemplatePreservingLiteralTags(
-            'Model <A> **Premium**',
+            'Model <A> and <A/B> and <PC_001> **Premium**',
             []
         );
 
         self::assertStringContainsString('&lt;A&gt;', $result);
+        self::assertStringContainsString('&lt;A/B&gt;', $result);
+        self::assertStringContainsString('&lt;PC_001&gt;', $result);
         self::assertStringContainsString(
             '<span style="font-weight:bold">Premium</span>',
             $result
