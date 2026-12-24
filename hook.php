@@ -323,9 +323,15 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    // writer after rollback without decoding untouched canonical text.
    $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
-   $storedHashes = is_array($existing['config_text_storage_hashes'] ?? null)
-      ? $existing['config_text_storage_hashes']
-      : [];
+   $storedHashValue = $existing['config_text_storage_hashes'] ?? null;
+   if (is_array($storedHashValue)) {
+      $storedHashes = $storedHashValue;
+   } elseif (is_string($storedHashValue)) {
+      $decodedHashes = json_decode($storedHashValue, true);
+      $storedHashes = is_array($decodedHashes) ? $decodedHashes : [];
+   } else {
+      $storedHashes = [];
+   }
 
    foreach ($legacyEscapedKeys as $key) {
       if (!array_key_exists($key, $existing) || !is_string($existing[$key]) || array_key_exists($key, $to_set)) {
@@ -357,7 +363,7 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
    // Fingerprint the final merged state, including defaults inserted above.
    $mergedTextConfig = array_merge($existing, $to_set);
    $to_set['config_text_storage_version'] = '2';
-   $to_set['config_text_storage_hashes'] = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig);
+   $to_set['config_text_storage_hashes'] = json_encode(\GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig), JSON_THROW_ON_ERROR);
 
    if (!empty($to_set)) {
       Config::setConfigurationValues('plugin_responsivas', $to_set);
