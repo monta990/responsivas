@@ -228,7 +228,11 @@ $send_phones    = !empty($_POST['send_phones']);
 
 // If none selected, fall back to all (backwards compatibility with direct calls)
 if (!$send_computers && !$send_printers && !$send_phones) {
-   $send_computers = $send_printers = $send_phones = true;
+   // Preserve the legacy "send all available documents" behavior without
+   // turning an unconfigured phone type into a fatal generation request.
+   $send_computers = true;
+   $send_printers = true;
+   $send_phones = (int)($config['cellphone_type_id'] ?? 0) > 0;
 }
 
 try {
