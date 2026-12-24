@@ -201,6 +201,41 @@ final class Utils
     }
 
     /**
+     * Render document titles without dropping literal tag-shaped text.
+     *
+     * Supported formatting tags are still interpreted by applyTemplate().
+     * Other tag-shaped sequences are protected as escaped text before the
+     * regular HTML sanitization step, so values such as "Model <A>" survive.
+     *
+     * @param array<string, string> $vars
+     */
+    public static function applyTemplatePreservingLiteralTags(string $template, array $vars): string
+    {
+        $literalTags = [];
+        $template = preg_replace_callback(
+            '~</?[a-z][a-z0-9:-]*(?:\\s+[^<>]*?)?/?>~i',
+            static function (array $match) use (&$literalTags): string {
+                $tag = $match[0];
+                $isSupportedTag = preg_match('~^</?(?:strong|em|u)\\s*/?>$~i', $tag) === 1
+                    || preg_match('~^</span\\s*>$~i', $tag) === 1
+                    || preg_match('~^<span\\s+style=["\\'](?:font-weight\\s*:\\s*bold|font-style\\s*:\\s*italic|text-decoration\\s*:\\s*underline)["\\']\\s*>$~i', $tag) === 1;
+
+                if ($isSupportedTag) {
+                    return $tag;
+                }
+
+                $token = 'RESPONSIVAS_LITERAL_TAG_' . count($literalTags) . '_TOKEN';
+                $literalTags[$token] = htmlspecialchars($tag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                return $token;
+            },
+            $template
+        );
+
+        $rendered = self::applyTemplate($template, $vars);
+        return strtr($rendered, $literalTags);
+    }
+
+    /**
      * Render a template as plain text (for mail headers such as Subject).
      * Escape values through the HTML renderer first, then decode entities only
      * after markup is removed. This keeps user text readable without leaving
