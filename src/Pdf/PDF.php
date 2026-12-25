@@ -182,7 +182,18 @@ class PDF extends \TCPDF {
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $text = preg_replace_callback('/\*\*(.+?)\*\*/s', static fn($m) => '<b>'  . $m[1] . '</b>', $text);
         $text = preg_replace_callback('/\*(.+?)\*/s',       static fn($m) => '<i>'  . $m[1] . '</i>', $text);
-        $text = preg_replace_callback('/(?<!_)__(?=[^_\\s])(.+?)(?<=[^_\\s])__(?!_)/s', static fn($m) => '<u>' . $m[1] . '</u>', $text);
+        $text = preg_replace_callback(
+            '/(?<!_)__(.+?)__(?!_)/s',
+            static function (array $matches): string {
+                // Signature rules made only of underscores are not formatting.
+                // Spaces surrounding actual text are valid underline content.
+                if (preg_match('/[^\\s_]/u', $matches[1]) !== 1) {
+                    return $matches[0];
+                }
+                return '<u>' . $matches[1] . '</u>';
+            },
+            $text
+        );
         return $text;
     }
 

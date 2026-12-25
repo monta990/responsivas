@@ -49,6 +49,14 @@ namespace Symfony\Component\Routing\Attribute {
 }
 
 namespace {
+    // TCPDF is supplied by GLPI in production. The test suite only needs the
+    // parent symbol to load PDF and exercise its pure formatting helper.
+    if (!class_exists(TCPDF::class, false)) {
+        class TCPDF
+        {
+        }
+    }
+
     if (!function_exists('__')) {
         function __(string $message, ?string $domain = null): string
         {

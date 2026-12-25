@@ -104,6 +104,52 @@ final class ConfigService
     }
 
     /**
+     * Return pending legacy text keys, restricted to fields escaped by older writers.
+     *
+     * @param array<string, mixed> $config
+     * @return list<string>
+     */
+    private static function pendingLegacyTextKeys(array $config): array
+    {
+        $value = $config['config_text_storage_pending_keys'] ?? [];
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $keys = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($value)) {
+            $keys = $value;
+        } else {
+            $keys = [];
+        }
+        return array_values(array_intersect(
+            array_unique(array_filter($keys, 'is_string')),
+            self::legacyHtmlEscapedTextKeys()
+        ));
+    }
+
+    /**
+     * Convert only fields explicitly flagged for administrator-confirmed migration.
+     *
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    public static function normalizePendingLegacyTextValues(array $config): array
+    {
+        $pendingKeys = self::pendingLegacyTextKeys($config);
+        if ($pendingKeys === []) {
+            return $config;
+        }
+        foreach ($pendingKeys as $key) {
+            if (isset($config[$key]) && is_string($config[$key])) {
+                $config[$key] = html_entity_decode($config[$key], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+        }
+        $config['config_text_storage_version'] = '2';
+        $config['config_text_storage_pending_keys'] = '[]';
+        $config['config_text_storage_hashes'] = json_encode(self::hashLegacyTextValues($config), JSON_THROW_ON_ERROR);
+        return $config;
+    }
+
+    /**
      * Normalize a PNG into a temporary file and replace the configured logo
      * only after the encoded result satisfies the common size limit.
      */
@@ -212,6 +258,7 @@ final class ConfigService
             'format' => 'responsivas-config',
             'format_version' => 1,
             'text_storage_version' => 2,
+            'text_storage_pending_keys' => self::pendingLegacyTextKeys($config),
             'plugin_version' => plugin_version_responsivas()['version'] ?? PLUGIN_RESPONSIVAS_VERSION,
             'exported_at' => gmdate('c'),
             'configuration' => [],
@@ -355,6 +402,18 @@ final class ConfigService
             }
         }
 
+        $importedLegacyTextKeys = array_values(array_intersect(array_keys($values), self::legacyHtmlEscapedTextKeys()));
+        $pendingTextKeys = array_values(array_diff(self::pendingLegacyTextKeys($current), $importedLegacyTextKeys));
+        $backupPendingValue = $data['text_storage_pending_keys'] ?? [];
+        $backupPendingKeys = is_array($backupPendingValue) ? $backupPendingValue : [];
+        $backupPendingKeys = array_values(array_intersect(array_unique(array_filter($backupPendingKeys, 'is_string')), $importedLegacyTextKeys));
+        if ((int)($data['text_storage_version'] ?? 0) >= 2) {
+            $pendingTextKeys = array_merge($pendingTextKeys, $backupPendingKeys);
+        } elseif (!$isKnownLegacyBackup) {
+            $pendingTextKeys = array_merge($pendingTextKeys, $importedLegacyTextKeys);
+        }
+        $pendingTextKeys = array_values(array_unique($pendingTextKeys));
+
         global $DB;
         foreach (['testigo_1','testigo_2','representante'] as $key) {
             if (!empty($values[$key])) {
@@ -441,8 +500,15 @@ final class ConfigService
         }
 
         $mergedValues = array_merge($current, $values);
-        $values['config_text_storage_version'] = '2';
-        $values['config_text_storage_hashes'] = json_encode(self::hashLegacyTextValues($mergedValues), JSON_THROW_ON_ERROR);
+        $canonicalHashes = self::hashLegacyTextValues($mergedValues);
+        foreach ($pendingTextKeys as $key) {
+            unset($canonicalHashes[$key]);
+        }
+        $values['config_text_storage_version'] = $pendingTextKeys === []
+            ? '2'
+            : (string)max(1, (int)($current['config_text_storage_version'] ?? 0));
+        $values['config_text_storage_pending_keys'] = json_encode($pendingTextKeys, JSON_THROW_ON_ERROR);
+        $values['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
 
         \Config::setConfigurationValues('plugin_responsivas', $values);
 
@@ -470,7 +536,7 @@ final class ConfigService
 
         $message = __('Configuration imported successfully.', 'responsivas');
         if ($legacyTextWasLeftUnchanged) {
-            $message .= ' ' . __('This backup has no source-version metadata. Text fields were imported unchanged to preserve literal entities; review the titles and company fields before generating documents.', 'responsivas');
+            $message .= ' ' . __('Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer.', 'responsivas');
         }
         if ($logoImported) $message .= ' ' . __('Logo imported successfully.', 'responsivas');
         if ($skipped !== []) {
@@ -518,6 +584,36 @@ $updateAvailable       = $latestReleaseVersion !== null && version_compare($late
  * ===================================================== */
 if (isset($_POST['import_config'])) {
     return self::importConfiguration($_FILES['config_file'] ?? []);
+}
+
+/* =====================================================
+ * POST: administrator-confirmed legacy text conversion
+ * ===================================================== */
+if (isset($_POST['normalize_legacy_text'])) {
+    if (!isset($_POST['confirm_legacy_text_migration'])) {
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
+            __('Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text.', 'responsivas'),
+            false,
+            ERROR
+        );
+        return new RedirectResponse($self);
+    }
+    $currentConfig = \Config::getConfigurationValues('plugin_responsivas');
+    $pendingTextKeys = self::pendingLegacyTextKeys($currentConfig);
+    if ($pendingTextKeys === []) {
+        \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
+            __('There are no pending legacy text fields to convert.', 'responsivas'), false, INFO
+        );
+        return new RedirectResponse($self);
+    }
+    $normalizedConfig = self::normalizePendingLegacyTextValues($currentConfig);
+    \Config::setConfigurationValues('plugin_responsivas', $normalizedConfig);
+    \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
+        sprintf(__('Converted %d legacy text field(s).', 'responsivas'), count($pendingTextKeys)),
+        false,
+        INFO
+    );
+    return new RedirectResponse($self);
 }
 
 /* =====================================================
@@ -650,8 +746,16 @@ if (isset($_POST['update'])) {
 
     $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
     $mergedConfig = array_merge($existingConfig, $values);
-    $values['config_text_storage_version'] = '2';
-    $values['config_text_storage_hashes'] = json_encode(self::hashLegacyTextValues($mergedConfig), JSON_THROW_ON_ERROR);
+    $pendingTextKeys = self::pendingLegacyTextKeys($existingConfig);
+    $canonicalHashes = self::hashLegacyTextValues($mergedConfig);
+    foreach ($pendingTextKeys as $key) {
+        unset($canonicalHashes[$key]);
+    }
+    $values['config_text_storage_version'] = $pendingTextKeys === []
+        ? '2'
+        : (string)max(1, (int)($existingConfig['config_text_storage_version'] ?? 0));
+    $values['config_text_storage_pending_keys'] = json_encode($pendingTextKeys, JSON_THROW_ON_ERROR);
+    $values['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
 
     \Config::setConfigurationValues('plugin_responsivas', $values);
     $logo_uploaded = false;
@@ -744,26 +848,25 @@ ob_start();
     'responsivas'
 );
 
-[$hasLogo, $logoSizeKB, $logoWidth, $logoHeight] = Paths::withLogoFile(
-    static function (string $path): array {
-        if (!is_file($path) || !is_readable($path)) {
-            return [false, 0.0, 0, 0];
+try {
+    [$hasLogo, $logoSizeKB, $logoWidth, $logoHeight] = Paths::withLogoFile(
+        static function (string $path): array {
+            if (!is_file($path) || !is_readable($path)) {
+                return [false, 0.0, 0, 0];
+            }
+            $size = filesize($path);
+            $dimensions = @getimagesize($path);
+            if ($size === false || $dimensions === false) {
+                return [false, 0.0, 0, 0];
+            }
+            return [true, round($size / 1024, 2), (int)$dimensions[0], (int)$dimensions[1]];
         }
-
-        $size = filesize($path);
-        $dimensions = @getimagesize($path);
-        if ($size === false || $dimensions === false) {
-            return [false, 0.0, 0, 0];
-        }
-
-        return [
-            true,
-            round($size / 1024, 2),
-            (int)$dimensions[0],
-            (int)$dimensions[1],
-        ];
-    }
-);
+    );
+} catch (\RuntimeException $e) {
+    // The logo is optional. A read-only files directory must not block settings.
+    \Toolbox::logInFile('responsivas', '[config-logo] ' . $e->getMessage() . "\n");
+    [$hasLogo, $logoSizeKB, $logoWidth, $logoHeight] = [false, 0.0, 0, 0];
+}
 
 ob_start(); self::dropdownUser('testigo_1',    $config); $widget_testigo1      = ob_get_clean();
 ob_start(); self::dropdownUser('testigo_2',    $config); $widget_testigo2      = ob_get_clean();
@@ -798,6 +901,9 @@ echo Twig::env()->render('config/page.html.twig', [
     'self'                 => $self,
     'export_action'        => Paths::routeUrl('config/export'),
     'config'               => $config,
+    'legacy_text_migration_pending' => self::pendingLegacyTextKeys($config) !== [],
+    'legacy_text_migration_pending_count' => count(self::pendingLegacyTextKeys($config)),
+    'legacy_text_migration_pending_fields' => self::pendingLegacyTextKeys($config),
     'currentPluginVersion' => $currentPluginVersion,
     'latestReleaseVersion' => $latestReleaseVersion,
     'updateAvailable'      => $updateAvailable,

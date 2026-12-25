@@ -278,7 +278,7 @@ function plugin_responsivas_install(): bool {
 
    // Inicialización segura de configuración
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   plugin_responsivas_migrateConfig($existing, true);
+   plugin_responsivas_migrateConfig($existing);
 
    // Force GLPI/Twig/I18n caches to be rebuilt with the installed plugin files.
    plugin_responsivas_clearCaches();
@@ -301,7 +301,7 @@ function plugin_responsivas_install(): bool {
  *  3. Esta función hará el resto automáticamente.
  */
 /** @param array<string, mixed> $existing */
-function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRewrites = false): void {
+function plugin_responsivas_migrateConfig(array $existing): void {
    $schema   = plugin_responsivas_getSchemaFields();
    $defaults = plugin_responsivas_getDefaults();
    $stored_schema_version = $existing['config_schema_version'] ?? '0';
@@ -317,10 +317,10 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
       }
    }
 
-   // Rows without canonical storage metadata are known to come from a
-   // pre-1.6.12 database writer during initial installation. Normalize only
-   // that state. Matching per-field hashes identify canonical values and
-   // protect intentional literal entities from repeated decoding after rollback.
+   // Legacy values have ambiguous provenance: old database writers escaped
+   // selected text fields, while old backup imports could store canonical text.
+   // Never infer the encoding from the field contents alone. Preserve unresolved
+   // values and let an administrator explicitly confirm conversion.
    $legacyEscapedKeys = \GlpiPlugin\Responsivas\Service\ConfigService::legacyHtmlEscapedTextKeys();
    $storageVersion = (int)($existing['config_text_storage_version'] ?? 0);
    $storedHashValue = $existing['config_text_storage_hashes'] ?? null;
@@ -333,24 +333,39 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
       $storedHashes = [];
    }
 
+   $pendingValue = $existing['config_text_storage_pending_keys'] ?? [];
+   if (is_string($pendingValue)) {
+      $decodedPending = json_decode($pendingValue, true);
+      $pendingKeys = is_array($decodedPending) ? $decodedPending : [];
+   } elseif (is_array($pendingValue)) {
+      $pendingKeys = $pendingValue;
+   } else {
+      $pendingKeys = [];
+   }
+   $pendingKeys = array_values(array_intersect(
+      array_unique(array_filter($pendingKeys, 'is_string')),
+      $legacyEscapedKeys
+   ));
+   $pendingKeys = array_values(array_diff($pendingKeys, array_keys($to_set)));
+
    foreach ($legacyEscapedKeys as $key) {
       if (!array_key_exists($key, $existing) || !is_string($existing[$key]) || array_key_exists($key, $to_set)) {
          continue;
       }
-
-      $knownCanonical = $storageVersion >= 2
+      $hasCanonicalFingerprint = $storageVersion >= 2
          && isset($storedHashes[$key])
-         && hash_equals((string)$storedHashes[$key], hash('sha256', $existing[$key]));
-      $shouldDecode = $storageVersion < 2 && $detectLegacyRewrites === false;
-
-      if (!$knownCanonical && $shouldDecode) {
-         $to_set[$key] = html_entity_decode(
-            $existing[$key],
-            ENT_QUOTES | ENT_HTML5,
-            'UTF-8'
-         );
+         && is_string($storedHashes[$key])
+         && hash_equals($storedHashes[$key], hash('sha256', $existing[$key]));
+      // A missing marker or changed fingerprint is not proof of escaping.
+      // It is only enough to ask an administrator to review that field.
+      if (!$hasCanonicalFingerprint) {
+         $pendingKeys[] = $key;
       }
    }
+   $pendingKeys = array_values(array_intersect(
+      array_unique($pendingKeys),
+      $legacyEscapedKeys
+   ));
 
    // Insertar campos que no existen aún (migrate='keep' o nuevos desde 'since')
    foreach ($schema as $key => $meta) {
@@ -359,12 +374,18 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
       }
    }
 
-   // Fingerprint the final merged state, including defaults inserted above.
+   // Fingerprint known-canonical values only. Pending fields remain without
+   // a fingerprint until the administrator confirms their conversion.
    $mergedTextConfig = array_merge($existing, $to_set);
-   $to_set['config_text_storage_version'] = '2';
-   $to_set['config_text_storage_hashes'] = json_encode(\GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig), JSON_THROW_ON_ERROR);
-
-   // The storage marker and fingerprints are always written with this migration.
+   $canonicalHashes = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($mergedTextConfig);
+   foreach ($pendingKeys as $key) {
+      unset($canonicalHashes[$key]);
+   }
+   $to_set['config_text_storage_version'] = $pendingKeys === []
+      ? '2'
+      : (string)max(1, $storageVersion);
+   $to_set['config_text_storage_pending_keys'] = json_encode($pendingKeys, JSON_THROW_ON_ERROR);
+   $to_set['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
    Config::setConfigurationValues('plugin_responsivas', $to_set);
 }
 
@@ -378,12 +399,8 @@ function plugin_responsivas_migrateConfig(array $existing, bool $detectLegacyRew
  */
 function plugin_responsivas_update(mixed $current, mixed $new): bool {
    $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   // The stored per-field fingerprints distinguish legacy rewrites after
-   // rollback from untouched canonical values, so this repair is safe to run
-   // from both install and update lifecycle paths.
-   $detectLegacyRewrites = is_string($current)
-      && version_compare($current, '1.6.12', '<');
-   plugin_responsivas_migrateConfig($existing, $detectLegacyRewrites);
+   // Ambiguous legacy encodings are preserved and queued for administrator review.
+   plugin_responsivas_migrateConfig($existing);
 
    // Always invalidate compiled templates and translation caches after update.
    plugin_responsivas_clearCaches();

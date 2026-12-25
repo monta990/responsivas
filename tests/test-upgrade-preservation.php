@@ -55,6 +55,7 @@ try {
     $fresh = Config::getConfigurationValues('plugin_responsivas');
     $assert(($fresh['company_name'] ?? null) === '', 'Fresh install must not assume a company name.');
     $assert(($fresh['config_text_storage_version'] ?? null) === '2', 'Fresh install must initialize the text-storage migration marker and field fingerprints.');
+    $assert(($fresh['config_text_storage_pending_keys'] ?? null) === '[]', 'Fresh install must not queue canonical defaults for legacy conversion.');
     $freshHashes = json_decode((string)($fresh['config_text_storage_hashes'] ?? ''), true);
     $assert(is_array($freshHashes) && isset($freshHashes['pc_titulo']), 'Fresh install must fingerprint the canonical document title.');
     $assert(($fresh['testigo_1'] ?? null) === 0 && ($fresh['testigo_2'] ?? null) === 0, 'Fresh install must not assume user IDs for witnesses.');
@@ -86,8 +87,14 @@ try {
     $assert(plugin_responsivas_install() === true, 'Plugin installation hook should succeed.');
 
     $config = Config::getConfigurationValues('plugin_responsivas');
-    $assert(($config['company_name'] ?? null) === 'Customer & Company', 'Legacy escaped company name was not normalized during install.');
-    $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Legacy escaped template title was not normalized during install.');
+    $assert(($config['company_name'] ?? null) === 'Customer &amp; Company', 'Ambiguous legacy company text must remain unchanged until confirmed.');
+    $assert(($config['pc_titulo'] ?? null) === 'Customer &amp; responsibility title', 'Ambiguous legacy titles must remain unchanged until confirmed.');
+    $pendingTextKeys = json_decode((string)($config['config_text_storage_pending_keys'] ?? '[]'), true);
+    $assert(is_array($pendingTextKeys) && in_array('company_name', $pendingTextKeys, true), 'Legacy text migration must expose the company field for administrator review.');
+    $config = \GlpiPlugin\Responsivas\Service\ConfigService::normalizePendingLegacyTextValues($config);
+    Config::$values['plugin_responsivas'] = $config;
+    $assert(($config['company_name'] ?? null) === 'Customer & Company', 'Explicit legacy-text confirmation did not normalize the company name.');
+    $assert(($config['pc_titulo'] ?? null) === 'Customer & responsibility title', 'Explicit legacy-text confirmation did not normalize the document title.');
     $assert(($config['currency'] ?? null) === 'USD', 'A non-escaped canonical value must remain unchanged during migration.');
     $assert(($config['currency'] ?? null) === 'USD', 'Currency was overwritten during install.');
     $assert(($config['testigo_1'] ?? null) === 41 && ($config['testigo_2'] ?? null) === 42, 'Witness references were overwritten during install.');
@@ -174,6 +181,11 @@ try {
     $config = Config::getConfigurationValues('plugin_responsivas');
     $assert(($config['company_name'] ?? null) === 'Rollback &amp;amp; Company', 'Upgrade must preserve ambiguous values changed during rollback.');
     $assert(($config['pc_titulo'] ?? null) === 'Model &lt;Laptop&gt;', 'Upgrade must not infer escaping from changed fingerprints.');
+    $rollbackPending = json_decode((string)($config['config_text_storage_pending_keys'] ?? '[]'), true);
+    $assert(is_array($rollbackPending) && in_array('company_name', $rollbackPending, true), 'A changed post-rollback fingerprint must be queued for review.');
+    $config = \GlpiPlugin\Responsivas\Service\ConfigService::normalizePendingLegacyTextValues($config);
+    Config::$values['plugin_responsivas'] = $config;
+    $assert(($config['company_name'] ?? null) === 'Rollback &amp; Company', 'Explicit conversion must decode exactly one legacy entity layer.');
 
     // A later update must not decode a canonical literal entity again when
     // its fingerprint matches the saved value.
@@ -201,7 +213,12 @@ try {
     $config = Config::getConfigurationValues('plugin_responsivas');
     $defaults = plugin_responsivas_getDefaults();
 
-    $assert(($config['company_name'] ?? null) === 'Preserve & this company', 'Schema migration did not normalize a legacy keep-field value.');
+    $assert(($config['company_name'] ?? null) === 'Preserve &amp; this company', 'Schema migration must not guess the encoding of legacy keep-field values.');
+    $schemaPending = json_decode((string)($config['config_text_storage_pending_keys'] ?? '[]'), true);
+    $assert(is_array($schemaPending) && in_array('company_name', $schemaPending, true), 'Schema migration must preserve ambiguous values for administrator review.');
+    $config = \GlpiPlugin\Responsivas\Service\ConfigService::normalizePendingLegacyTextValues($config);
+    Config::$values['plugin_responsivas'] = $config;
+    $assert(($config['company_name'] ?? null) === 'Preserve & this company', 'Explicit schema-text conversion did not normalize the selected value.');
     $assert(($config['currency'] ?? null) === 'EUR', 'Schema migration overwrote the configured currency.');
     $assert(($config['testigo_1'] ?? null) === 51 && ($config['representante'] ?? null) === 53, 'Schema migration overwrote user/reference IDs.');
     $assert(($config['pc_footer_left_2'] ?? null) === 'PRESERVE-THIS-CODE', 'Schema migration overwrote a custom footer code.');
