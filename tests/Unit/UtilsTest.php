@@ -113,6 +113,17 @@ final class UtilsTest extends TestCase
         );
     }
 
+    public function testApplyTemplateUnderlinesTextWithSurroundingWhitespace(): void
+    {
+        $result = Utils::applyTemplate("Firma: ____________\\n__ a __\\n__   __", []);
+        self::assertStringContainsString('Firma: ____________', $result);
+        self::assertStringContainsString(
+            '<span style="text-decoration:underline"> a </span>',
+            $result
+        );
+        self::assertStringContainsString('__   __', $result);
+    }
+
     public function testApplyTemplateDoesNotTreatSignatureRulesAsUnderline(): void
     {
         $result = Utils::applyTemplate("Firma: ____________\n__Subrayado__", []);

@@ -44,6 +44,35 @@
     </div>
 </div>
 
+{% if legacy_text_migration_pending %}
+<div class="card mt-2 rounded-0 border-warning">
+    <div class="card-header text-warning">
+        <i class="ti ti-alert-triangle me-2" aria-hidden="true"></i>
+        <strong>{{ trans('Legacy text requires review') }}</strong>
+    </div>
+    <div class="card-body">
+        <p class="mb-2">
+            {{ trans('%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities.')|format(legacy_text_migration_pending_count) }}
+        </p>
+        <p class="form-text mb-2">{{ legacy_text_migration_pending_fields|join(', ') }}</p>
+        <p class="form-text">
+            {{ trans('Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once.') }}
+        </p>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="confirm_legacy_text_migration"
+                   name="confirm_legacy_text_migration" value="1" required>
+            <label class="form-check-label" for="confirm_legacy_text_migration">
+                {{ trans('I confirm these fields were saved with the legacy HTML-escaped writer and should be converted.') }}
+            </label>
+        </div>
+        <button type="submit" name="normalize_legacy_text" value="1" class="btn btn-warning">
+            <i class="ti ti-text-recognition me-1" aria-hidden="true"></i>
+            {{ trans('Convert confirmed legacy text fields') }}
+        </button>
+    </div>
+</div>
+{% endif %}
+
 {# ── Sub-card: configuration backup ─────────────────────── #}
 <div class="card mt-2 rounded-0">
     {% include 'partials/ribbon_header.html.twig' with {icon: 'ti-database-export', title: trans('Configuration backup')} %}

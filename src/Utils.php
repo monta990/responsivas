@@ -196,7 +196,18 @@ final class Utils
 
         $template = preg_replace_callback('/\*\*(.+?)\*\*/s', static fn($m) => '<span style="font-weight:bold">' . $m[1] . '</span>', $template);
         $template = preg_replace_callback('/\*(.+?)\*/s', static fn($m) => '<span style="font-style:italic">' . $m[1] . '</span>', $template);
-        $template = preg_replace_callback('/(?<!_)__(?=[^_\\s])(.+?)(?<=[^_\\s])__(?!_)/s', static fn($m) => '<span style="text-decoration:underline">' . $m[1] . '</span>', $template);
+        $template = preg_replace_callback(
+            '/(?<!_)__(.+?)__(?!_)/s',
+            static function (array $matches): string {
+                // Keep underscore-only signature rules literal, but allow spaces
+                // around real text selected by the formatting toolbar.
+                if (preg_match('/[^\\s_]/u', $matches[1]) !== 1) {
+                    return $matches[0];
+                }
+                return '<span style="text-decoration:underline">' . $matches[1] . '</span>';
+            },
+            $template
+        );
         return strtr($template, $vars);
     }
 

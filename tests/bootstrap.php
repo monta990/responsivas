@@ -21,6 +21,7 @@ require_once $pluginRoot . '/src/Service/CsrfToken.php';
 require_once $pluginRoot . '/src/Service/CspNonce.php';
 require_once $pluginRoot . '/src/Utils.php';
 require_once $pluginRoot . '/src/Exception/MissingEntityLocationException.php';
+require_once $pluginRoot . '/src/Pdf/PDF.php';
 require_once $pluginRoot . '/src/Pdf/PdfBuilder.php';
 require_once $pluginRoot . '/src/Service/ConfigService.php';
 require_once $pluginRoot . '/src/Service/UpdateChecker.php';

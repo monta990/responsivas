@@ -102,6 +102,23 @@ final class ConfigServiceTest extends TestCase
         self::assertSame('Original', Config::getConfigurationValues('plugin_responsivas')['company_name']);
     }
 
+    public function testPendingLegacyTextConversionOnlyDecodesExplicitlyFlaggedFields(): void
+    {
+        $config = [
+            'company_name' => 'A &amp; B',
+            'email_subject' => 'Literal &amp; subject',
+            'config_text_storage_version' => '1',
+            'config_text_storage_pending_keys' => json_encode(['company_name'], JSON_THROW_ON_ERROR),
+        ];
+        $normalized = ConfigService::normalizePendingLegacyTextValues($config);
+        self::assertSame('A & B', $normalized['company_name']);
+        self::assertSame('Literal &amp; subject', $normalized['email_subject']);
+        self::assertSame('2', $normalized['config_text_storage_version']);
+        self::assertSame('[]', $normalized['config_text_storage_pending_keys']);
+        $hashes = json_decode($normalized['config_text_storage_hashes'], true);
+        self::assertSame(hash('sha256', 'A & B'), $hashes['company_name']);
+    }
+
     public function testConfigurationImportPreservesInvalidVersionProvenance(): void
     {
         $this->importJson([
@@ -110,7 +127,10 @@ final class ConfigServiceTest extends TestCase
             'plugin_version' => 'unknown-version',
             'configuration' => ['company_name' => 'A &amp; B'],
         ]);
-        self::assertSame('A &amp; B', Config::getConfigurationValues('plugin_responsivas')['company_name']);
+        $values = Config::getConfigurationValues('plugin_responsivas');
+        self::assertSame('A &amp; B', $values['company_name']);
+        self::assertSame('1', $values['config_text_storage_version']);
+        self::assertSame(['company_name'], json_decode($values['config_text_storage_pending_keys'], true));
         self::assertNotEmpty(Session::$messages);
     }
 

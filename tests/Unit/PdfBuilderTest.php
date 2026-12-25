@@ -33,6 +33,17 @@ final class PdfBuilderTest extends TestCase
         self::assertStringNotContainsString('/', $filename);
     }
 
+    public function testPdfFooterUnderlinesWhitespaceSurroundedTextButPreservesSignatureRules(): void
+    {
+        $formatter = new ReflectionMethod(\GlpiPlugin\Responsivas\Pdf\PDF::class, 'fmtCell');
+        $formatter->setAccessible(true);
+        $result = $formatter->invoke(null, "Firma: ____________\n__ a __\n__   __");
+
+        self::assertStringContainsString('Firma: ____________', $result);
+        self::assertStringContainsString('<u> a </u>', $result);
+        self::assertStringContainsString('__   __', $result);
+    }
+
     public function testPdfAddressEscapesHtmlAndPreservesLiteralNumberSign(): void
     {
         $result = $this->invokePrivate(
