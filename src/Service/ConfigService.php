@@ -103,6 +103,67 @@ final class ConfigService
         return $hashes;
     }
 
+
+    /**
+     * Serialize plugin configuration read/modify/write operations.
+     *
+     * Prefer the shared plugin document directory so multiple GLPI web nodes
+     * using shared storage coordinate through the same lock. Fall back to the
+     * host temp directory when optional plugin storage is unavailable; this
+     * keeps ordinary configuration writes independent of logo availability.
+     *
+     * @template TResult
+     * @param callable(): TResult $callback
+     * @return TResult
+     */
+    public static function withConfigurationWriteLock(callable $callback): mixed
+    {
+        $instanceRoot = defined('GLPI_ROOT')
+            ? (realpath(GLPI_ROOT) ?: (string)GLPI_ROOT)
+            : __DIR__;
+        $lockName = 'responsivas-config-' . substr(hash('sha256', $instanceRoot), 0, 24) . '.lock';
+        $directories = [];
+
+        try {
+            $sharedDirectory = Paths::filesDir();
+            if (is_dir($sharedDirectory) && is_writable($sharedDirectory)) {
+                $directories[] = $sharedDirectory;
+            }
+        } catch (\Throwable) {
+            // The plugin document directory is optional for configuration writes.
+        }
+
+        $temporaryDirectory = sys_get_temp_dir();
+        if (is_dir($temporaryDirectory) && is_writable($temporaryDirectory)) {
+            $directories[] = $temporaryDirectory;
+        }
+
+        foreach (array_unique($directories) as $directory) {
+            $lockPath = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $lockName;
+            if (is_link($lockPath)) {
+                continue;
+            }
+
+            $handle = @fopen($lockPath, 'c');
+            if ($handle === false) {
+                continue;
+            }
+            if (!@flock($handle, LOCK_EX)) {
+                fclose($handle);
+                continue;
+            }
+
+            try {
+                return $callback();
+            } finally {
+                @flock($handle, LOCK_UN);
+                fclose($handle);
+            }
+        }
+
+        throw new \RuntimeException('Could not acquire the Responsivas configuration write lock.');
+    }
+
     /**
      * Return pending legacy text keys, restricted to fields escaped by older writers.
      *
@@ -173,17 +234,21 @@ final class ConfigService
                 continue;
             }
 
-            // Compare logical text rather than transport-specific line endings:
-            // browsers submit textarea newlines as CRLF, while existing GLPI
-            // settings may have been stored with LF. A newline-only conversion
-            // must not count as an administrator edit.
-            $normalizeEol = static fn(string $value): string => str_replace(["\r\n", "\r"], "\n", $value);
+            // The document-title editor expands stored literal backslash-n
+            // sequences to real newlines before displaying the textarea. Compare
+            // that editor representation without decoding HTML entities.
+            $normalizeEditorValue = static function (string $value) use ($key): string {
+                if (in_array($key, ['pc_titulo', 'pri_titulo', 'pho_titulo'], true)) {
+                    $value = str_replace('\\n', "\n", $value);
+                }
+                return str_replace(["\r\n", "\r"], "\n", $value);
+            };
 
             // Both checks matter: the raw value proves the administrator changed
             // the field, while the persisted value proves the change survives
             // normalization and will replace the ambiguous legacy content.
-            if ($normalizeEol($submittedValue) !== $normalizeEol($currentValue)
-                && $normalizeEol($persistedValue) !== $normalizeEol($currentValue)) {
+            if ($normalizeEditorValue($submittedValue) !== $normalizeEditorValue($currentValue)
+                && $normalizeEditorValue($persistedValue) !== $normalizeEditorValue($currentValue)) {
                 $pendingKeys = array_values(array_diff($pendingKeys, [$key]));
             }
         }
@@ -224,11 +289,35 @@ final class ConfigService
         return $config;
     }
 
+
+    /**
+     * Build a minimal update for an administrator-confirmed legacy conversion.
+     * Never rewrite unrelated settings from the configuration snapshot.
+     *
+     * Callers must hold withConfigurationWriteLock() while reading the
+     * configuration and applying this patch.
+     *
+     * @param array<string, mixed> $config
+     * @param list<string> $pendingKeys
+     * @return array<string, mixed>
+     */
+    private static function buildLegacyTextConversionPatch(array $config, array $pendingKeys): array
+    {
+        $normalizedConfig = self::normalizePendingLegacyTextValues($config);
+        $patchKeys = array_merge($pendingKeys, [
+            'config_text_storage_version',
+            'config_text_storage_pending_keys',
+            'config_text_storage_hashes',
+        ]);
+
+        return array_intersect_key($normalizedConfig, array_flip($patchKeys));
+    }
+
     /**
      * Normalize a PNG into a temporary file and replace the configured logo
      * only after the encoded result satisfies the common size limit.
      */
-    private static function writePngLogo(mixed $image, string $destination, int $maxBytes): bool
+    private static function writePngLogo(mixed $image, int $maxBytes): bool
     {
         $directory = Paths::filesDir();
         if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
@@ -425,6 +514,7 @@ final class ConfigService
             return new RedirectResponse($self);
         }
 
+        return self::withConfigurationWriteLock(static function () use ($data, $self): Response {
         $current = \Config::getConfigurationValues('plugin_responsivas');
         $allowed = array_flip(self::exportableKeys());
         $values = [];
@@ -597,7 +687,7 @@ final class ConfigService
                 if ($img !== false) {
                     imagealphablending($img, false);
                     imagesavealpha($img, true);
-                    $logoImported = self::writePngLogo($img, '', 700 * 1024);
+                    $logoImported = self::writePngLogo($img, 700 * 1024);
                     unset($img);
                     if (!$logoImported) {
                         $skipped[] = 'logo';
@@ -624,6 +714,7 @@ final class ConfigService
 
         \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect($message, false, INFO);
         return new RedirectResponse($self);
+        });
     }
 
     /** @param array<string, mixed> $config */
@@ -650,7 +741,6 @@ final class ConfigService
  * ===================================================== */
 $maxSize     = 500 * 1024;
 $allowedMime = ['image/png', 'image/jpeg'];
-$logoPath    = Paths::logoPath();
 $latestReleaseVersion = UpdateChecker::latest((int)($config['check_updates'] ?? 1) === 1);
 $currentPluginVersion  = plugin_version_responsivas()['version'] ?? PLUGIN_RESPONSIVAS_VERSION;
 $updateAvailable       = $latestReleaseVersion !== null && version_compare($latestReleaseVersion, $currentPluginVersion, '>');
@@ -674,22 +764,27 @@ if (isset($_POST['normalize_legacy_text'])) {
         );
         return new RedirectResponse($self);
     }
-    $currentConfig = \Config::getConfigurationValues('plugin_responsivas');
-    $pendingTextKeys = self::pendingLegacyTextKeys($currentConfig);
-    if ($pendingTextKeys === []) {
+    return self::withConfigurationWriteLock(static function () use ($self): RedirectResponse {
+        // Read and write under the same lock used by configuration saves/imports
+        // so the fingerprints cannot be built from a stale concurrent snapshot.
+        $currentConfig = \Config::getConfigurationValues('plugin_responsivas');
+        $pendingTextKeys = self::pendingLegacyTextKeys($currentConfig);
+        if ($pendingTextKeys === []) {
+            \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
+                __('There are no pending legacy text fields to convert.', 'responsivas'), false, INFO
+            );
+            return new RedirectResponse($self);
+        }
+
+        $conversionPatch = self::buildLegacyTextConversionPatch($currentConfig, $pendingTextKeys);
+        \Config::setConfigurationValues('plugin_responsivas', $conversionPatch);
         \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
-            __('There are no pending legacy text fields to convert.', 'responsivas'), false, INFO
+            sprintf(__('Converted %d legacy text field(s).', 'responsivas'), count($pendingTextKeys)),
+            false,
+            INFO
         );
         return new RedirectResponse($self);
-    }
-    $normalizedConfig = self::normalizePendingLegacyTextValues($currentConfig);
-    \Config::setConfigurationValues('plugin_responsivas', $normalizedConfig);
-    \GlpiPlugin\Responsivas\Utils::addMessageAfterRedirect(
-        sprintf(__('Converted %d legacy text field(s).', 'responsivas'), count($pendingTextKeys)),
-        false,
-        INFO
-    );
-    return new RedirectResponse($self);
+    });
 }
 
 /* =====================================================
@@ -820,13 +915,15 @@ if (isset($_POST['update'])) {
         }
     }
 
-    $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
-    $values = array_merge(
-        $values,
-        self::buildLegacyTextStorageMetadata($existingConfig, $values, $_POST)
-    );
+    self::withConfigurationWriteLock(static function () use ($values): void {
+        $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
+        $valuesWithMetadata = array_merge(
+            $values,
+            self::buildLegacyTextStorageMetadata($existingConfig, $values, $_POST)
+        );
 
-    \Config::setConfigurationValues('plugin_responsivas', $values);
+        \Config::setConfigurationValues('plugin_responsivas', $valuesWithMetadata);
+    });
     $logo_uploaded = false;
 
     if (isset($_FILES['logo']) && is_uploaded_file($_FILES['logo']['tmp_name'])) {
@@ -877,7 +974,7 @@ if (isset($_POST['update'])) {
             }
 
             // Normalize uploads to PNG and retain the same 700 KB persisted-file limit.
-            if ($img !== false && self::writePngLogo($img, $logoPath, 700 * 1024)) {
+            if ($img !== false && self::writePngLogo($img, 700 * 1024)) {
                 unset($img);
                 $imageWritten = true;
             } else {
