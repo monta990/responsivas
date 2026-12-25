@@ -72,6 +72,22 @@ final class Paths
     }
 
     /**
+     * Open the persistent logo lock, including files created by another account.
+     *
+     * @return resource|false
+     */
+    private static function openLogoLockHandle(string $lockPath)
+    {
+        $handle = @fopen($lockPath, 'c');
+        if ($handle === false) {
+            // A CLI install may create this file as root; flock() only needs read access.
+            $handle = @fopen($lockPath, 'r');
+        }
+
+        return $handle;
+    }
+
+    /**
      * Serialize logo publication and recovery across requests.
      *
      * The lock file is intentionally persistent: deleting it after unlock
@@ -89,7 +105,7 @@ final class Paths
             throw new \RuntimeException('The Responsivas logo lock must not be a symbolic link.');
         }
 
-        $handle = @fopen($lockPath, 'c');
+        $handle = self::openLogoLockHandle($lockPath);
         if ($handle === false) {
             throw new \RuntimeException('Could not open the Responsivas logo lock.');
         }
