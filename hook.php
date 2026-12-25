@@ -276,9 +276,11 @@ function plugin_responsivas_install(): bool {
       }
    });
 
-   // Inicialización segura de configuración
-   $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   plugin_responsivas_migrateConfig($existing);
+   // Serialize schema migration with administrator configuration saves.
+   \GlpiPlugin\Responsivas\Service\ConfigService::withConfigurationWriteLock(static function (): void {
+      $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
+      plugin_responsivas_migrateConfig($existing);
+   });
 
    // Force GLPI/Twig/I18n caches to be rebuilt with the installed plugin files.
    plugin_responsivas_clearCaches();
@@ -402,9 +404,11 @@ function plugin_responsivas_migrateConfig(array $existing): void {
  * @param mixed $new
  */
 function plugin_responsivas_update(mixed $current, mixed $new): bool {
-   $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
-   // Ambiguous legacy encodings are preserved and queued for administrator review.
-   plugin_responsivas_migrateConfig($existing);
+   // Serialize schema migration with administrator configuration saves.
+   \GlpiPlugin\Responsivas\Service\ConfigService::withConfigurationWriteLock(static function (): void {
+      $existing = Config::getConfigurationValues('plugin_responsivas') ?? [];
+      plugin_responsivas_migrateConfig($existing);
+   });
 
    // Always invalidate compiled templates and translation caches after update.
    plugin_responsivas_clearCaches();

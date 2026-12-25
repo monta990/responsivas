@@ -518,6 +518,21 @@ $expect(
 );
 $expect(str_contains($variableHints, 'data-resp-var=') && !str_contains($variableHints, 'onclick'), 'Variable insertion must use data attributes rather than inline onclick handlers.');
 $expect(str_contains($generalTemplate, 'name="check_updates"'), 'The General configuration tab must expose the update-check opt-out.');
+$expect(
+    preg_match('/<button\\b(?=[^>]*name="normalize_legacy_text")(?=[^>]*formnovalidate)[^>]*>/s', $generalTemplate) === 1,
+    'Legacy-text conversion must bypass unrelated browser required-field validation.'
+);
+$expect(
+    !str_contains($configSource, 'Paths::logoPath()')
+        && str_contains($configSource, 'private static function writePngLogo(mixed $image, int $maxBytes)'),
+    'The optional logo lock must not be acquired before the guarded configuration-page logo read.'
+);
+$expect(
+    str_contains($configSource, 'buildLegacyTextConversionPatch')
+        && str_contains($configSource, 'withConfigurationWriteLock')
+        && str_contains($hook, 'withConfigurationWriteLock'),
+    'Configuration conversion and lifecycle writes must use a shared lock and persist only the conversion patch.'
+);
 
 $cspScanRoots = ['src', 'templates', 'public'];
 foreach ($cspScanRoots as $scanRoot) {

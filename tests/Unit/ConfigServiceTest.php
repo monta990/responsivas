@@ -238,6 +238,76 @@ final class ConfigServiceTest extends TestCase
         );
     }
 
+    public function testConfigurationSaveKeepsPendingTitlesWhenTheEditorExpandsLiteralNewlines(): void
+    {
+        $current = [
+            'pc_titulo' => "Entrega &amp; A\\nB",
+            'pri_titulo' => "Impresora &amp; B\\nSegunda línea",
+            'pho_titulo' => "Teléfono &amp; C\\nCláusulas",
+            'config_text_storage_version' => '2',
+            'config_text_storage_pending_keys' => json_encode(
+                ['pc_titulo', 'pri_titulo', 'pho_titulo'],
+                JSON_THROW_ON_ERROR
+            ),
+        ];
+        $editorValues = [
+            'pc_titulo' => "Entrega &amp; A\nB",
+            'pri_titulo' => "Impresora &amp; B\nSegunda línea",
+            'pho_titulo' => "Teléfono &amp; C\nCláusulas",
+        ];
+
+        $metadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $editorValues, $editorValues]);
+
+        self::assertSame(
+            ['pc_titulo', 'pri_titulo', 'pho_titulo'],
+            json_decode($metadata['config_text_storage_pending_keys'], true),
+            'The editor converting literal \\n separators to newlines must not clear pending title migration.'
+        );
+        $hashes = json_decode($metadata['config_text_storage_hashes'], true);
+        foreach (['pc_titulo', 'pri_titulo', 'pho_titulo'] as $key) {
+            self::assertArrayNotHasKey($key, $hashes);
+        }
+
+        $editedValues = $editorValues;
+        $editedValues['pri_titulo'] = "Impresora &amp; modificada\nSegunda línea";
+        $editedMetadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $editedValues, $editedValues]);
+        self::assertSame(
+            ['pc_titulo', 'pho_titulo'],
+            json_decode($editedMetadata['config_text_storage_pending_keys'], true),
+            'A real title edit must still clear only the edited title from pending migration.'
+        );
+        self::assertArrayHasKey('pri_titulo', json_decode($editedMetadata['config_text_storage_hashes'], true));
+    }
+
+    public function testLegacyConversionPatchDoesNotRewriteUnrelatedConfiguration(): void
+    {
+        $config = [
+            'pc_titulo' => 'Entrega &amp; Equipo',
+            'company_name' => 'ACME',
+            'check_updates' => 0,
+            'config_text_storage_version' => '2',
+            'config_text_storage_pending_keys' => json_encode(['pc_titulo'], JSON_THROW_ON_ERROR),
+            'config_text_storage_hashes' => '{}',
+        ];
+
+        $patch = $this->invokePrivate('buildLegacyTextConversionPatch', [$config, ['pc_titulo']]);
+
+        self::assertSame('Entrega & Equipo', $patch['pc_titulo']);
+        self::assertSame('2', $patch['config_text_storage_version']);
+        self::assertSame('[]', $patch['config_text_storage_pending_keys']);
+        self::assertArrayHasKey('config_text_storage_hashes', $patch);
+        self::assertArrayNotHasKey('company_name', $patch);
+        self::assertArrayNotHasKey('check_updates', $patch);
+    }
+
+    public function testConfigurationWriteLockReturnsTheCallbackResult(): void
+    {
+        self::assertSame(
+            'locked configuration callback',
+            ConfigService::withConfigurationWriteLock(static fn(): string => 'locked configuration callback')
+        );
+    }
+
     public function testPendingLegacyTextKeysIgnoreValuesWithoutHtmlEntities(): void
     {
         $config = [
