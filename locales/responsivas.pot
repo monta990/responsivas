@@ -1497,3 +1497,32 @@ msgstr ""
 #: src/Pdf/PdfBuilder.php
 msgid "Printer identification"
 msgstr ""
+
+msgid "Legacy text requires review"
+msgstr ""
+
+#, php-format
+msgid "%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities."
+msgstr ""
+
+msgid "Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once."
+msgstr ""
+
+msgid "I confirm these fields were saved with the legacy HTML-escaped writer and should be converted."
+msgstr ""
+
+msgid "Convert confirmed legacy text fields"
+msgstr ""
+
+msgid "Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text."
+msgstr ""
+
+msgid "There are no pending legacy text fields to convert."
+msgstr ""
+
+#, php-format
+msgid "Converted %d legacy text field(s)."
+msgstr ""
+
+msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
+msgstr ""

@@ -226,6 +226,17 @@ try {
     $assert(($config['pc_titulo'] ?? null) === ($defaults['pc_titulo'] ?? null), 'Schema migration did not reset the field marked reset.');
     $assert(($config['config_schema_version'] ?? null) === PLUGIN_RESPONSIVAS_SCHEMA_VERSION, 'Schema version did not advance.');
 
+    // Values without HTML entities should not need legacy review.
+    Config::$values['plugin_responsivas'] = [
+        'company_name' => 'ACME',
+        'currency' => '$',
+        'pc_titulo' => 'Carta',
+        'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
+    ];
+    plugin_responsivas_migrateConfig(Config::getConfigurationValues('plugin_responsivas'));
+    $config = Config::getConfigurationValues('plugin_responsivas');
+    $assert(($config['config_text_storage_pending_keys'] ?? null) === '[]', 'Plain values must not require a legacy text review.');
+
     // Cache cleanup is scoped to Responsivas Twig cache only.
     $twigCache = $cacheRoot . '/responsivas_twig/nested';
     mkdir($twigCache, 0750, true);

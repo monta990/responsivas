@@ -358,13 +358,15 @@ function plugin_responsivas_migrateConfig(array $existing): void {
          && hash_equals($storedHashes[$key], hash('sha256', $existing[$key]));
       // A missing marker or changed fingerprint is not proof of escaping.
       // It is only enough to ask an administrator to review that field.
-      if (!$hasCanonicalFingerprint) {
+      if (!$hasCanonicalFingerprint
+         && html_entity_decode($existing[$key], ENT_QUOTES | ENT_HTML5, 'UTF-8') !== $existing[$key]) {
          $pendingKeys[] = $key;
       }
    }
-   $pendingKeys = array_values(array_intersect(
+   $pendingKeys = array_values(array_filter(
       array_unique($pendingKeys),
-      $legacyEscapedKeys
+      static fn(string $key): bool => is_string($existing[$key] ?? null)
+         && html_entity_decode($existing[$key], ENT_QUOTES | ENT_HTML5, 'UTF-8') !== $existing[$key]
    ));
 
    // Insertar campos que no existen aún (migrate='keep' o nuevos desde 'since')

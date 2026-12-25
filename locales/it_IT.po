@@ -1554,3 +1554,32 @@ msgstr "Identificazione della stampante"
 #: templates/config/tab_general.html.twig
 msgid "Automatic update checks are disabled"
 msgstr "Il controllo automatico degli aggiornamenti è disattivato."
+
+msgid "Legacy text requires review"
+msgstr "Il testo precedente richiede una revisione"
+
+#, php-format
+msgid "%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities."
+msgstr "%d campo/i di testo della configurazione possono contenere valori precedenti con escape HTML o entità letterali intenzionali."
+
+msgid "Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once."
+msgstr "Responsivas ha conservato questi valori senza modifiche perché la codifica originale non può essere determinata con certezza. Convertirli solo se sono stati salvati con una versione precedente alla 1.6.12. La conversione decodifica una sola volta i campi segnalati."
+
+msgid "I confirm these fields were saved with the legacy HTML-escaped writer and should be converted."
+msgstr "Confermo che questi campi sono stati salvati nel vecchio formato con escape HTML e devono essere convertiti."
+
+msgid "Convert confirmed legacy text fields"
+msgstr "Converti i campi precedenti confermati"
+
+msgid "Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text."
+msgstr "Confermare che queste impostazioni sono state salvate con una versione precedente alla 1.6.12 prima di convertire il testo."
+
+msgid "There are no pending legacy text fields to convert."
+msgstr "Non ci sono campi di testo precedenti da convertire."
+
+#, php-format
+msgid "Converted %d legacy text field(s)."
+msgstr "Convertiti %d campo/i di testo precedenti."
+
+msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
+msgstr "Alcuni campi di testo del backup hanno una codifica ambigua e sono stati importati senza modifiche. Verificarli prima di generare documenti; usare la conversione solo se sono stati salvati con una versione precedente alla 1.6.12."

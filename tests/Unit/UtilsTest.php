@@ -133,6 +133,9 @@ final class UtilsTest extends TestCase
             '<span style="text-decoration:underline">Subrayado</span>',
             $result
         );
+        foreach (['____ Nombre ____', '___ Fecha ___', 'Firma: ____ Puesto: ____'] as $line) {
+            self::assertSame($line, Utils::applyTemplate($line, []));
+        }
     }
 
     public function testRenderTemplatePreservesListNumbersAfterBlankLines(): void

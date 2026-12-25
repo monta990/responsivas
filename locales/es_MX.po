@@ -1554,3 +1554,32 @@ msgstr "Identificación de la impresora"
 #: templates/config/tab_general.html.twig
 msgid "Automatic update checks are disabled"
 msgstr "Las comprobaciones automáticas de actualizaciones están desactivadas."
+
+msgid "Legacy text requires review"
+msgstr "El texto heredado requiere revisión"
+
+#, php-format
+msgid "%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities."
+msgstr "%d campo(s) de texto de la configuración pueden contener valores heredados con escape HTML o entidades literales intencionales."
+
+msgid "Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once."
+msgstr "Responsivas conservó estos valores sin cambios porque no puede determinar con seguridad su codificación original. Conviértalos solo si sabe que se guardaron con una versión anterior a la 1.6.12. La conversión decodifica una sola vez los campos marcados."
+
+msgid "I confirm these fields were saved with the legacy HTML-escaped writer and should be converted."
+msgstr "Confirmo que estos campos se guardaron con el formato heredado con escape HTML y deben convertirse."
+
+msgid "Convert confirmed legacy text fields"
+msgstr "Convertir los campos heredados confirmados"
+
+msgid "Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text."
+msgstr "Confirme que estos ajustes se guardaron con una versión anterior a la 1.6.12 antes de convertir el texto heredado."
+
+msgid "There are no pending legacy text fields to convert."
+msgstr "No hay campos de texto heredados pendientes de convertir."
+
+#, php-format
+msgid "Converted %d legacy text field(s)."
+msgstr "Se convirtieron %d campo(s) de texto heredados."
+
+msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
+msgstr "Algunos campos de texto del respaldo tienen una codificación ambigua y se importaron sin cambios. Revíselos antes de generar documentos; use la conversión de texto heredado solo si sabe que se guardaron con una versión anterior a la 1.6.12."

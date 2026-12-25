@@ -135,6 +135,22 @@ final class ConfigServiceTest extends TestCase
     }
 
 
+    public function testPendingLegacyTextKeysIgnoreValuesWithoutHtmlEntities(): void
+    {
+        $config = [
+            'company_name' => 'ACME',
+            'currency' => '$',
+            'pc_titulo' => 'Carta',
+            'config_text_storage_pending_keys' => json_encode(
+                ['company_name', 'currency', 'pc_titulo'],
+                JSON_THROW_ON_ERROR
+            ),
+        ];
+        self::assertSame([], $this->invokePrivate('pendingLegacyTextKeys', [$config]));
+        $config['company_name'] = 'ACME &amp; Sons';
+        self::assertSame(['company_name'], $this->invokePrivate('pendingLegacyTextKeys', [$config]));
+    }
+
     public function testConfigurationImportNormalizesValuesAndIgnoresUnknownKeys(): void
     {
         $response = $this->importJson([

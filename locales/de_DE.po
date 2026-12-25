@@ -1567,3 +1567,32 @@ msgstr "Druckeridentifikation"
 #: templates/config/tab_general.html.twig
 msgid "Automatic update checks are disabled"
 msgstr "Die automatische Aktualisierungsprüfung ist deaktiviert."
+
+msgid "Legacy text requires review"
+msgstr "Alter Text muss geprüft werden"
+
+#, php-format
+msgid "%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities."
+msgstr "%d Textfeld(er) der Konfiguration enthalten möglicherweise alte HTML-maskierte Werte oder beabsichtigte literale Entitäten."
+
+msgid "Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once."
+msgstr "Responsivas hat diese Werte unverändert beibehalten, da ihre ursprüngliche Kodierung nicht sicher bestimmt werden kann. Konvertieren Sie sie nur, wenn sie mit einer Version vor 1.6.12 gespeichert wurden. Die Konvertierung dekodiert die markierten Felder einmalig."
+
+msgid "I confirm these fields were saved with the legacy HTML-escaped writer and should be converted."
+msgstr "Ich bestätige, dass diese Felder im alten HTML-maskierten Format gespeichert wurden und konvertiert werden sollen."
+
+msgid "Convert confirmed legacy text fields"
+msgstr "Bestätigte alte Textfelder konvertieren"
+
+msgid "Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text."
+msgstr "Bestätigen Sie vor der Konvertierung, dass diese Einstellungen mit einer Version vor 1.6.12 gespeichert wurden."
+
+msgid "There are no pending legacy text fields to convert."
+msgstr "Es gibt keine ausstehenden alten Textfelder zu konvertieren."
+
+#, php-format
+msgid "Converted %d legacy text field(s)."
+msgstr "%d alte(s) Textfeld(er) konvertiert."
+
+msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
+msgstr "Einige Textfelder der Sicherung sind nicht eindeutig kodiert und wurden unverändert importiert. Prüfen Sie sie vor dem Erstellen von Dokumenten; verwenden Sie die Konvertierung nur, wenn sie mit einer Version vor 1.6.12 gespeichert wurden."

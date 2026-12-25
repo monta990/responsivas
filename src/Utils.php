@@ -197,7 +197,7 @@ final class Utils
         $template = preg_replace_callback('/\*\*(.+?)\*\*/s', static fn($m) => '<span style="font-weight:bold">' . $m[1] . '</span>', $template);
         $template = preg_replace_callback('/\*(.+?)\*/s', static fn($m) => '<span style="font-style:italic">' . $m[1] . '</span>', $template);
         $template = preg_replace_callback(
-            '/(?<!_)__(.+?)__(?!_)/s',
+            '/(?<!_)__(?!_)(.+?)(?<!_)__(?!_)/s',
             static function (array $matches): string {
                 // Keep underscore-only signature rules literal, but allow spaces
                 // around real text selected by the formatting toolbar.
