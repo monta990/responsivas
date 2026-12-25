@@ -12,6 +12,42 @@ final class PathsTest extends TestCase
         $GLOBALS['CFG_GLPI'] = ['root_doc' => '/glpi/'];
     }
 
+    public function testLogoLockCanBeOpenedForReadingWhenCreatedByAnotherUser(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'responsivas-logo-lock-');
+        if ($path === false) {
+            self::fail('Could not create a temporary logo lock fixture.');
+        }
+
+        try {
+            if (!@chmod($path, 0444)) {
+                self::markTestSkipped('The current filesystem does not support read-only file permissions.');
+            }
+
+            $writeHandle = @fopen($path, 'c');
+            if ($writeHandle !== false) {
+                fclose($writeHandle);
+                self::markTestSkipped('The current test process can still open a read-only file for writing.');
+            }
+
+            $reflection = new ReflectionMethod(Paths::class, 'openLogoLockHandle');
+            $handle = $reflection->invoke(null, $path);
+            self::assertIsResource($handle);
+            try {
+                self::assertTrue(
+                    flock($handle, LOCK_EX),
+                    'A readable logo-lock handle must still support an exclusive flock.'
+                );
+            } finally {
+                @flock($handle, LOCK_UN);
+                fclose($handle);
+            }
+        } finally {
+            @chmod($path, 0600);
+            @unlink($path);
+        }
+    }
+
     public function testPluginDirectoryFallsBackToThePublishedPluginRoot(): void
     {
         self::assertSame(dirname(__DIR__, 2), Paths::pluginDir());
