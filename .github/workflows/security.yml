@@ -129,10 +129,40 @@ jobs:
           if [[ "$htmldiff_required" == "yes" ]]; then
             echo "GLPI snapshot requires ssddanbrown/htmldiff; seeding its locked source revision."
             mkdir -p vendor/ssddanbrown
-            git clone --no-checkout https://codeberg.org/danb/HtmlDiff vendor/ssddanbrown/htmldiff
-            git -C vendor/ssddanbrown/htmldiff checkout --detach b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8
-            actual="$(git -C vendor/ssddanbrown/htmldiff rev-parse HEAD)"
-            test "$actual" = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
+            htmldiff_dir="vendor/ssddanbrown/htmldiff"
+            htmldiff_repo="https://codeberg.org/danb/HtmlDiff"
+            htmldiff_revision="b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"
+            clone_attempts=5
+            cloned=false
+
+            # Codeberg can return transient 502/503/504 responses while listing refs.
+            # Retry this clone independently of Composer's later install retries;
+            # otherwise a temporary source-host outage fails the matrix job before
+            # Composer even starts. Remove any partial checkout before retrying.
+            for attempt in $(seq 1 "$clone_attempts"); do
+              rm -rf "$htmldiff_dir"
+              echo "HtmlDiff source clone attempt $attempt/$clone_attempts"
+              if git clone --no-checkout "$htmldiff_repo" "$htmldiff_dir"; then
+                cloned=true
+                break
+              fi
+
+              rm -rf "$htmldiff_dir"
+              if (( attempt < clone_attempts )); then
+                delay=$((attempt * 15))
+                echo "Codeberg clone failed; retrying in " "$delay" "s." >&2
+                sleep "$delay"
+              fi
+            done
+
+            if [[ "$cloned" != "true" ]]; then
+              echo "Could not clone the pinned HtmlDiff source after $clone_attempts attempts." >&2
+              exit 1
+            fi
+
+            git -C "$htmldiff_dir" checkout --detach "$htmldiff_revision"
+            actual="$(git -C "$htmldiff_dir" rev-parse HEAD)"
+            test "$actual" = "$htmldiff_revision"
 
             php -r '
               $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
