@@ -105,6 +105,23 @@ final class ConfigService
 
 
     /**
+     * Open a stable lock file, including files created by a CLI user that the
+     * web-server account may read but cannot open for writing.
+     *
+     * @return resource|false
+     */
+    private static function openConfigurationLockHandle(string $lockPath)
+    {
+        $handle = @fopen($lockPath, 'c');
+        if ($handle === false) {
+            // flock() only needs a readable handle; the lock file itself is never written.
+            $handle = @fopen($lockPath, 'r');
+        }
+
+        return $handle;
+    }
+
+    /**
      * Serialize plugin configuration read/modify/write operations.
      *
      * Prefer the shared plugin document directory so multiple GLPI web nodes
@@ -144,7 +161,7 @@ final class ConfigService
                 continue;
             }
 
-            $handle = @fopen($lockPath, 'c');
+            $handle = self::openConfigurationLockHandle($lockPath);
             if ($handle === false) {
                 continue;
             }

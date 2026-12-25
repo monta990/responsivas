@@ -300,6 +300,41 @@ final class ConfigServiceTest extends TestCase
         self::assertArrayNotHasKey('check_updates', $patch);
     }
 
+    public function testConfigurationWriteLockCanLockAnExistingReadOnlyFile(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'responsivas-config-lock-');
+        if ($path === false) {
+            self::fail('Could not create a temporary configuration lock fixture.');
+        }
+
+        try {
+            if (!@chmod($path, 0444)) {
+                self::markTestSkipped('The current filesystem does not support read-only file permissions.');
+            }
+
+            $writeHandle = @fopen($path, 'c');
+            if ($writeHandle !== false) {
+                fclose($writeHandle);
+                self::markTestSkipped('The current test process can still open a read-only file for writing.');
+            }
+
+            $handle = $this->invokePrivate('openConfigurationLockHandle', [$path]);
+            self::assertIsResource($handle);
+            try {
+                self::assertTrue(
+                    flock($handle, LOCK_EX),
+                    'A readable lock-file handle must still support an exclusive flock.'
+                );
+            } finally {
+                @flock($handle, LOCK_UN);
+                fclose($handle);
+            }
+        } finally {
+            @chmod($path, 0600);
+            @unlink($path);
+        }
+    }
+
     public function testConfigurationWriteLockReturnsTheCallbackResult(): void
     {
         self::assertSame(
