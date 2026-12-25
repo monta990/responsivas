@@ -1584,3 +1584,55 @@ msgstr "%d ancien(s) champ(s) de texte converti(s)."
 
 msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
 msgstr "Certains champs de texte de la sauvegarde ont un encodage ambigu et ont été importés sans modification. Vérifiez-les avant de générer des documents ; n’utilisez la conversion que s’ils ont été enregistrés par une version antérieure à la 1.6.12."
+
+#: src/Pdf/PdfBuilder.php:97
+#, python-format
+msgid "Unsupported asset class: %s"
+msgstr "Classe d’actif non prise en charge : %s"
+
+#: src/Pdf/PdfBuilder.php:1805
+#, python-format
+msgid "Phone \"%s\" has no line assigned. Assign a line in the phone's record before generating the PDF."
+msgstr "Aucune ligne n’est attribuée au téléphone « %s ». Attribuez une ligne dans la fiche du téléphone avant de générer le PDF."
+
+#: src/Pdf/PdfBuilder.php:2043
+msgid "Invalid PDF document type."
+msgstr "Type de document PDF non valide."
+
+#: src/Pdf/PdfBuilder.php:2418
+msgid "Invalid PDF preview type."
+msgstr "Type d’aperçu PDF non valide."
+
+#: src/Controller/PdfController.php:137
+msgid "Invalid PDF type."
+msgstr "Type de PDF non valide."
+
+#: src/Controller/PdfController.php:174
+#: src/Controller/PdfController.php:191
+#: src/Controller/PdfController.php:197
+msgid "Could not generate the PDF."
+msgstr "Impossible de générer le PDF."
+
+#: src/Controller/PdfController.php:178
+msgid "Could not save the generated PDF."
+msgstr "Impossible d’enregistrer le PDF généré."
+
+#: src/Controller/PdfController.php:184
+msgid "Could not close the generated PDF."
+msgstr "Impossible de fermer le PDF généré."
+
+#: src/Service/PdfTempFileManager.php:41
+msgid "Could not resolve a private temporary storage directory."
+msgstr "Impossible de déterminer un répertoire privé de stockage temporaire."
+
+#: src/Service/PdfTempFileManager.php:49
+msgid "The Responsivas temporary directory is not private or writable."
+msgstr "Le répertoire temporaire de Responsivas n’est pas privé ou accessible en écriture."
+
+#: src/Service/PdfTempFileManager.php:66
+msgid "Could not secure the temporary PDF file."
+msgstr "Impossible de sécuriser le fichier PDF temporaire."
+
+#: src/Service/PdfTempFileManager.php:75
+msgid "Could not create a unique temporary PDF file."
+msgstr "Impossible de créer un fichier PDF temporaire unique."
