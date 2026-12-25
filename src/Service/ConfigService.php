@@ -120,9 +120,25 @@ final class ConfigService
         } else {
             $keys = [];
         }
-        return array_values(array_intersect(
+        return self::keysWithEntities(array_values(array_intersect(
             array_unique(array_filter($keys, 'is_string')),
             self::legacyHtmlEscapedTextKeys()
+        )), $config);
+    }
+
+    /**
+     * Keep only fields whose value would change if decoded.
+     *
+     * @param list<string> $keys
+     * @param array<string, mixed> $config
+     * @return list<string>
+     */
+    private static function keysWithEntities(array $keys, array $config): array
+    {
+        return array_values(array_filter(
+            $keys,
+            static fn(string $key): bool => is_string($config[$key] ?? null)
+                && html_entity_decode($config[$key], ENT_QUOTES | ENT_HTML5, 'UTF-8') !== $config[$key]
         ));
     }
 
@@ -500,6 +516,7 @@ final class ConfigService
         }
 
         $mergedValues = array_merge($current, $values);
+        $pendingTextKeys = self::keysWithEntities($pendingTextKeys, $mergedValues);
         $canonicalHashes = self::hashLegacyTextValues($mergedValues);
         foreach ($pendingTextKeys as $key) {
             unset($canonicalHashes[$key]);

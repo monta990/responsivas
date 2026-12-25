@@ -1555,3 +1555,32 @@ msgstr "Identification de l’imprimante"
 #: templates/config/tab_general.html.twig
 msgid "Automatic update checks are disabled"
 msgstr "La vérification automatique des mises à jour est désactivée."
+
+msgid "Legacy text requires review"
+msgstr "L’ancien texte doit être vérifié"
+
+#, php-format
+msgid "%d configuration text field(s) may contain HTML-escaped legacy values or intentional literal entities."
+msgstr "%d champ(s) de texte de la configuration peuvent contenir d’anciennes valeurs échappées en HTML ou des entités littérales volontaires."
+
+msgid "Responsivas has preserved these values unchanged because their original encoding cannot be determined safely. Convert them only if you know they were saved by a pre-1.6.12 writer. The conversion decodes the flagged fields once."
+msgstr "Responsivas a conservé ces valeurs sans les modifier, car leur encodage d’origine ne peut pas être déterminé avec certitude. Convertissez-les uniquement si elles ont été enregistrées par une version antérieure à la 1.6.12. La conversion décode une seule fois les champs signalés."
+
+msgid "I confirm these fields were saved with the legacy HTML-escaped writer and should be converted."
+msgstr "Je confirme que ces champs ont été enregistrés dans l’ancien format échappé en HTML et doivent être convertis."
+
+msgid "Convert confirmed legacy text fields"
+msgstr "Convertir les anciens champs confirmés"
+
+msgid "Confirm that these settings were saved by a pre-1.6.12 writer before converting legacy text."
+msgstr "Confirmez que ces paramètres ont été enregistrés par une version antérieure à la 1.6.12 avant de convertir l’ancien texte."
+
+msgid "There are no pending legacy text fields to convert."
+msgstr "Aucun ancien champ de texte n’est en attente de conversion."
+
+#, php-format
+msgid "Converted %d legacy text field(s)."
+msgstr "%d ancien(s) champ(s) de texte converti(s)."
+
+msgid "Some backup text fields have ambiguous encoding and were imported unchanged. Review the fields before generating documents; use the explicit legacy-text conversion only when you know they were saved by a pre-1.6.12 writer."
+msgstr "Certains champs de texte de la sauvegarde ont un encodage ambigu et ont été importés sans modification. Vérifiez-les avant de générer des documents ; n’utilisez la conversion que s’ils ont été enregistrés par une version antérieure à la 1.6.12."

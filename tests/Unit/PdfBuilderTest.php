@@ -42,6 +42,9 @@ final class PdfBuilderTest extends TestCase
         self::assertStringContainsString('Firma: ____________', $result);
         self::assertStringContainsString('<u> a </u>', $result);
         self::assertStringContainsString('__   __', $result);
+        foreach (['____ Nombre ____', '___ Fecha ___', 'Firma: ____ Puesto: ____'] as $line) {
+            self::assertSame($line, $formatter->invoke(null, $line));
+        }
     }
 
     public function testPdfAddressEscapesHtmlAndPreservesLiteralNumberSign(): void
