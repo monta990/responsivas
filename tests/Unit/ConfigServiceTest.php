@@ -129,11 +129,62 @@ final class ConfigServiceTest extends TestCase
         ]);
         $values = Config::getConfigurationValues('plugin_responsivas');
         self::assertSame('A &amp; B', $values['company_name']);
-        self::assertSame('1', $values['config_text_storage_version']);
+        self::assertSame('2', $values['config_text_storage_version']);
         self::assertSame(['company_name'], json_decode($values['config_text_storage_pending_keys'], true));
         self::assertNotEmpty(Session::$messages);
     }
 
+
+    public function testConfigurationSaveMetadataClearsOnlyFieldsActuallyEdited(): void
+    {
+        $current = [
+            'company_name' => 'Old &amp; Company',
+            'email_subject' => 'Legacy &quot;subject&quot;',
+            'config_text_storage_version' => '1',
+            'config_text_storage_pending_keys' => json_encode(
+                ['company_name', 'email_subject'],
+                JSON_THROW_ON_ERROR
+            ),
+        ];
+        $values = [
+            'company_name' => 'Literal &copy; Company',
+            'email_subject' => 'Legacy &quot;subject&quot;',
+        ];
+        $submitted = [
+            'company_name' => 'Literal &copy; Company',
+            'email_subject' => 'Legacy &quot;subject&quot;',
+        ];
+
+        $metadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $values, $submitted]);
+        self::assertSame('2', $metadata['config_text_storage_version']);
+        self::assertSame(['email_subject'], json_decode($metadata['config_text_storage_pending_keys'], true));
+
+        $hashes = json_decode($metadata['config_text_storage_hashes'], true);
+        self::assertSame(hash('sha256', 'Literal &copy; Company'), $hashes['company_name']);
+        self::assertArrayNotHasKey('email_subject', $hashes);
+
+        $saved = array_merge($current, $values, $metadata);
+        $normalized = ConfigService::normalizePendingLegacyTextValues($saved);
+        self::assertSame('Literal &copy; Company', $normalized['company_name']);
+        self::assertSame('Legacy "subject"', $normalized['email_subject']);
+    }
+
+    public function testConfigurationSaveDoesNotTreatNormalizationAsAnAdministratorEdit(): void
+    {
+        $current = [
+            'company_name' => ' Old &amp; Company ',
+            'config_text_storage_version' => '1',
+            'config_text_storage_pending_keys' => json_encode(['company_name'], JSON_THROW_ON_ERROR),
+        ];
+        $values = ['company_name' => 'Old &amp; Company'];
+        $submitted = ['company_name' => ' Old &amp; Company '];
+
+        $metadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $values, $submitted]);
+
+        self::assertSame(['company_name'], json_decode($metadata['config_text_storage_pending_keys'], true));
+        self::assertSame('2', $metadata['config_text_storage_version']);
+        self::assertArrayNotHasKey('company_name', json_decode($metadata['config_text_storage_hashes'], true));
+    }
 
     public function testPendingLegacyTextKeysIgnoreValuesWithoutHtmlEntities(): void
     {

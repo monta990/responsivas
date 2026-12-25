@@ -352,8 +352,10 @@ function plugin_responsivas_migrateConfig(array $existing): void {
       if (!array_key_exists($key, $existing) || !is_string($existing[$key]) || array_key_exists($key, $to_set)) {
          continue;
       }
-      $hasCanonicalFingerprint = $storageVersion >= 2
-         && isset($storedHashes[$key])
+      // Older partial migrations already wrote valid hashes for known-canonical
+      // fields while leaving the global marker at version 1. A matching per-field
+      // fingerprint is sufficient proof regardless of that legacy global marker.
+      $hasCanonicalFingerprint = isset($storedHashes[$key])
          && is_string($storedHashes[$key])
          && hash_equals($storedHashes[$key], hash('sha256', $existing[$key]));
       // A missing marker or changed fingerprint is not proof of escaping.
@@ -383,9 +385,9 @@ function plugin_responsivas_migrateConfig(array $existing): void {
    foreach ($pendingKeys as $key) {
       unset($canonicalHashes[$key]);
    }
-   $to_set['config_text_storage_version'] = $pendingKeys === []
-      ? '2'
-      : (string)max(1, $storageVersion);
+   // Version 2 enables per-field fingerprint checks; pending fields are tracked
+   // separately and do not require downgrading the storage marker to version 1.
+   $to_set['config_text_storage_version'] = (string)max(2, $storageVersion);
    $to_set['config_text_storage_pending_keys'] = json_encode($pendingKeys, JSON_THROW_ON_ERROR);
    $to_set['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
    Config::setConfigurationValues('plugin_responsivas', $to_set);

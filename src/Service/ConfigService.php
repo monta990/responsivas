@@ -143,6 +143,58 @@ final class ConfigService
     }
 
     /**
+     * Build migration metadata after a configuration save.
+     *
+     * A pending field becomes canonical only when the raw submitted value differs
+     * from the stored value and the value that will actually be persisted differs
+     * as well. This avoids treating trim()/validation-only changes as an edit.
+     *
+     * Fingerprints are per-field, so storage version 2 remains active even while
+     * unrelated fields are still waiting for an administrator's decision.
+     *
+     * @param array<string, mixed> $current
+     * @param array<string, mixed> $values Normalized values that will be persisted.
+     * @param array<string, mixed> $submitted Original, unnormalized request values.
+     * @return array<string, string>
+     */
+    private static function buildLegacyTextStorageMetadata(array $current, array $values, array $submitted): array
+    {
+        $pendingKeys = self::pendingLegacyTextKeys($current);
+
+        foreach ($pendingKeys as $key) {
+            if (!array_key_exists($key, $submitted) || !array_key_exists($key, $values)) {
+                continue;
+            }
+
+            $submittedValue = $submitted[$key];
+            $currentValue = $current[$key] ?? null;
+            $persistedValue = $values[$key];
+            if (!is_string($submittedValue) || !is_string($currentValue) || !is_string($persistedValue)) {
+                continue;
+            }
+
+            // Both checks matter: the raw value proves the administrator changed
+            // the field, while the persisted value proves the change survives
+            // normalization and will replace the ambiguous legacy content.
+            if ($submittedValue !== $currentValue && $persistedValue !== $currentValue) {
+                $pendingKeys = array_values(array_diff($pendingKeys, [$key]));
+            }
+        }
+
+        $mergedValues = array_merge($current, $values);
+        $canonicalHashes = self::hashLegacyTextValues($mergedValues);
+        foreach ($pendingKeys as $key) {
+            unset($canonicalHashes[$key]);
+        }
+
+        return [
+            'config_text_storage_version' => (string)max(2, (int)($current['config_text_storage_version'] ?? 0)),
+            'config_text_storage_pending_keys' => json_encode($pendingKeys, JSON_THROW_ON_ERROR),
+            'config_text_storage_hashes' => json_encode($canonicalHashes, JSON_THROW_ON_ERROR),
+        ];
+    }
+
+    /**
      * Convert only fields explicitly flagged for administrator-confirmed migration.
      *
      * @param array<string, mixed> $config
@@ -429,6 +481,7 @@ final class ConfigService
             $pendingTextKeys = array_merge($pendingTextKeys, $importedLegacyTextKeys);
         }
         $pendingTextKeys = array_values(array_unique($pendingTextKeys));
+        $pendingTextKeys = self::keysWithEntities($pendingTextKeys, array_merge($current, $values));
 
         global $DB;
         foreach (['testigo_1','testigo_2','representante'] as $key) {
@@ -521,9 +574,8 @@ final class ConfigService
         foreach ($pendingTextKeys as $key) {
             unset($canonicalHashes[$key]);
         }
-        $values['config_text_storage_version'] = $pendingTextKeys === []
-            ? '2'
-            : (string)max(1, (int)($current['config_text_storage_version'] ?? 0));
+        // Version 2 describes per-field fingerprints, not an absence of pending fields.
+        $values['config_text_storage_version'] = (string)max(2, (int)($current['config_text_storage_version'] ?? 0));
         $values['config_text_storage_pending_keys'] = json_encode($pendingTextKeys, JSON_THROW_ON_ERROR);
         $values['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
 
@@ -762,17 +814,10 @@ if (isset($_POST['update'])) {
     }
 
     $existingConfig = \Config::getConfigurationValues('plugin_responsivas');
-    $mergedConfig = array_merge($existingConfig, $values);
-    $pendingTextKeys = self::pendingLegacyTextKeys($existingConfig);
-    $canonicalHashes = self::hashLegacyTextValues($mergedConfig);
-    foreach ($pendingTextKeys as $key) {
-        unset($canonicalHashes[$key]);
-    }
-    $values['config_text_storage_version'] = $pendingTextKeys === []
-        ? '2'
-        : (string)max(1, (int)($existingConfig['config_text_storage_version'] ?? 0));
-    $values['config_text_storage_pending_keys'] = json_encode($pendingTextKeys, JSON_THROW_ON_ERROR);
-    $values['config_text_storage_hashes'] = json_encode($canonicalHashes, JSON_THROW_ON_ERROR);
+    $values = array_merge(
+        $values,
+        self::buildLegacyTextStorageMetadata($existingConfig, $values, $_POST)
+    );
 
     \Config::setConfigurationValues('plugin_responsivas', $values);
     $logo_uploaded = false;

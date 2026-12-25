@@ -226,6 +226,26 @@ try {
     $assert(($config['pc_titulo'] ?? null) === ($defaults['pc_titulo'] ?? null), 'Schema migration did not reset the field marked reset.');
     $assert(($config['config_schema_version'] ?? null) === PLUGIN_RESPONSIVAS_SCHEMA_VERSION, 'Schema version did not advance.');
 
+    // A matching per-field fingerprint remains authoritative even when an older
+    // partial migration left the global marker at version 1.
+    $partiallyReviewed = [
+        'company_name' => 'Administrator literal &copy; Company',
+        'currency' => 'Legacy &amp; currency',
+        'config_text_storage_version' => '1',
+        'config_text_storage_pending_keys' => json_encode(['currency'], JSON_THROW_ON_ERROR),
+        'config_schema_version' => PLUGIN_RESPONSIVAS_SCHEMA_VERSION,
+    ];
+    $partialHashes = \GlpiPlugin\Responsivas\Service\ConfigService::hashLegacyTextValues($partiallyReviewed);
+    unset($partialHashes['currency']);
+    $partiallyReviewed['config_text_storage_hashes'] = json_encode($partialHashes, JSON_THROW_ON_ERROR);
+    Config::$values['plugin_responsivas'] = $partiallyReviewed;
+    plugin_responsivas_migrateConfig(Config::getConfigurationValues('plugin_responsivas'));
+    $config = Config::getConfigurationValues('plugin_responsivas');
+    $partialPending = json_decode((string)($config['config_text_storage_pending_keys'] ?? '[]'), true);
+    $assert(($config['config_text_storage_version'] ?? null) === '2', 'Partial legacy review must still activate per-field fingerprints.');
+    $assert(!in_array('company_name', $partialPending, true), 'A matching administrator-canonical fingerprint must not be queued again.');
+    $assert(in_array('currency', $partialPending, true), 'An unrelated ambiguous field must remain pending.');
+
     // Values without HTML entities should not need legacy review.
     Config::$values['plugin_responsivas'] = [
         'company_name' => 'ACME',
