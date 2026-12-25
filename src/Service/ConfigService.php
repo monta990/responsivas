@@ -173,10 +173,17 @@ final class ConfigService
                 continue;
             }
 
+            // Compare logical text rather than transport-specific line endings:
+            // browsers submit textarea newlines as CRLF, while existing GLPI
+            // settings may have been stored with LF. A newline-only conversion
+            // must not count as an administrator edit.
+            $normalizeEol = static fn(string $value): string => str_replace(["\r\n", "\r"], "\n", $value);
+
             // Both checks matter: the raw value proves the administrator changed
             // the field, while the persisted value proves the change survives
             // normalization and will replace the ambiguous legacy content.
-            if ($submittedValue !== $currentValue && $persistedValue !== $currentValue) {
+            if ($normalizeEol($submittedValue) !== $normalizeEol($currentValue)
+                && $normalizeEol($persistedValue) !== $normalizeEol($currentValue)) {
                 $pendingKeys = array_values(array_diff($pendingKeys, [$key]));
             }
         }

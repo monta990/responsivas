@@ -186,6 +186,58 @@ final class ConfigServiceTest extends TestCase
         self::assertArrayNotHasKey('company_name', json_decode($metadata['config_text_storage_hashes'], true));
     }
 
+    public function testConfigurationSaveDoesNotTreatLineEndingChangesAsAdministratorEdits(): void
+    {
+        $lineEndingVariants = [
+            ["First line\nSecond &amp; line", "First line\r\nSecond &amp; line"],
+            ["First line\r\nSecond &amp; line", "First line\nSecond &amp; line"],
+            ["First line\rSecond &amp; line", "First line\r\nSecond &amp; line"],
+        ];
+
+        foreach ($lineEndingVariants as [$currentValue, $submittedValue]) {
+            $current = [
+                'company_name' => $currentValue,
+                'config_text_storage_version' => '1',
+                'config_text_storage_pending_keys' => json_encode(['company_name'], JSON_THROW_ON_ERROR),
+            ];
+            $values = ['company_name' => $submittedValue];
+            $submitted = ['company_name' => $submittedValue];
+
+            $metadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $values, $submitted]);
+
+            self::assertSame(
+                ['company_name'],
+                json_decode($metadata['config_text_storage_pending_keys'], true),
+                'Changing only LF/CRLF/CR representation must not clear the pending migration.'
+            );
+            self::assertArrayNotHasKey(
+                'company_name',
+                json_decode($metadata['config_text_storage_hashes'], true),
+                'A field still pending migration must not receive a canonical fingerprint.'
+            );
+        }
+    }
+
+    public function testConfigurationSaveStillClearsPendingFieldWhenContentChangesAcrossLineEndings(): void
+    {
+        $current = [
+            'company_name' => "First line\nOld &amp; text",
+            'config_text_storage_version' => '1',
+            'config_text_storage_pending_keys' => json_encode(['company_name'], JSON_THROW_ON_ERROR),
+        ];
+        $newValue = "First line\r\nUpdated &amp; text";
+        $values = ['company_name' => $newValue];
+        $submitted = ['company_name' => $newValue];
+
+        $metadata = $this->invokePrivate('buildLegacyTextStorageMetadata', [$current, $values, $submitted]);
+
+        self::assertSame([], json_decode($metadata['config_text_storage_pending_keys'], true));
+        self::assertSame(
+            hash('sha256', $newValue),
+            json_decode($metadata['config_text_storage_hashes'], true)['company_name']
+        );
+    }
+
     public function testPendingLegacyTextKeysIgnoreValuesWithoutHtmlEntities(): void
     {
         $config = [
